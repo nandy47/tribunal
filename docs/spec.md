@@ -198,11 +198,11 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 
 **Feedback:** loading shows which agent is running; empty past-runs list says "No runs yet"; every failure names the agent and the reason in plain words; a fallback model is marked on that agent's card.
 
-## 14. Open questions (to confirm with the instructor)
+## 14. Scope decisions (previously open questions)
 
-1. **Case scope:** must the app accept charge sheets other than TRB-JS-001, and is a real historical case expected? *Assumption until answered:* the format supports any case with 4 advocates; TRB-JS-001 is bundled and used for testing.
-2. **Models and budget:** no course key; free models only. *Assumption:* one free model for all roles, with a fallback.
-3. **Run history:** required or optional? *Assumption:* runs are saved and listed, since the protocol and budget must be recorded anyway.
+1. **Case scope:** only TRB-JS-001 is expected. The format still accepts any charge sheet, as the definition of done requires a submitted charge sheet; TRB-JS-001 is bundled as the default.
+2. **Models:** free OpenRouter models, within the free tier's limits.
+3. **Run history:** every run is saved with its protocol and budget, and past runs are listed.
 
 ## 15. Definition of done
 
