@@ -84,5 +84,5 @@ Free models allow only 50 requests per day. During development, run with `TEST_M
 
 ## Project log
 
-- Coding agent: OpenCode, model GLM-5.3-Flash (reasoning: high). Update this line if the model changes.
+- Coding agent: OpenCode, model DeepSeek V4.1 Flash 1214 (reasoning: high); GLM-5.3-Flash was chosen first but left the free list on 20.12. Update this line if the model changes.
 - Status: specification written; no application code yet.

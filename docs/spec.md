@@ -228,4 +228,4 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 | 20.12 | One model for all roles by default | Judges should differ by principle, not by model. |
 | 20.12 | Advocate profiles live in the charge sheet; judges are fixed | Cases change; the judging frameworks are the stable part. |
 | 20.12 | Calls run sequentially | Free-tier limit of 20 requests per minute; simpler call log. |
-| 20.12 | Coding agent: OpenCode with GLM-5.3-Flash (high) | Free OpenCode model, so coding does not use the app's OpenRouter quota. |
+| 20.12 | Coding agent: OpenCode with DeepSeek V4.1 Flash 1214 (high) | Free OpenCode model, so coding does not use the app's OpenRouter quota. GLM-5.3-Flash was the first choice but left the free list. |
