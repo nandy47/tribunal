@@ -47,3 +47,14 @@ Template:
 - Result: created `prompts/shared_rules.md`, `prompts/advocate_format.md`, `prompts/judge_format.md`, `prompts/judges/judge_a_duty.md`, `prompts/judges/judge_b_harm.md`, `prompts/judges/judge_c_power.md`, and `docs/plans/002-prompts.md`.
 - Verification (engineer): script check: 3 judge profiles with 0 lines not verbatim from assets 06-08; shared_rules, advocate_format and judge_format exist; {{allowed_verdicts}} placeholder present, no hard-coded verdicts. Format files read by hand against spec section 7; engineer edited judge_format.md (developer note made an HTML comment, verdict example marked as a slot).
 - Commit after run: e9828be
+
+---
+
+## 2026-12-20 22:27 · Validation layer and tests
+- Intent: add the validation layer for charge sheets and model outputs, with tests (spec sections 5, 7 and 10).
+- Commit before run: f4b26d6
+- Prompt to OpenCode: [docs/plans/003-formats.md](plans/003-formats.md)
+- Plan approved: yes, with one change: output models use `extra="ignore"` instead of `extra="forbid"`, so an extra field does not fail an otherwise valid output and is dropped from the returned result.
+- Result: created `requirements.txt` (pinned deps), `app/__init__.py`, `app/formats.py` (charge-sheet validation, `FormatError`, advocate/judge output parsing), `tests/test_formats.py`, and `docs/plans/003-formats.md`; created `.venv` with Python 3.12 and installed the requirements.
+- Verification (engineer): ran pytest myself, 35 passed (Python 3.12). Mutation check: changed the 120-word limit to 999 and test_advocate_output_rejects_121_word_closing failed; restored, cleared __pycache__, 35 passed. .venv not tracked.
+- Commit after run: 615d0d4
