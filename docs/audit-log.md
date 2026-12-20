@@ -36,3 +36,14 @@ Template:
 - Result: created `cases/trb-js-001.json` (case fields, 8 agreed facts, 6 open questions, note to judges, 6 evidence rules, 4 excluded-evidence items, 4 advocate profiles; no judge profiles) and `docs/plans/001-charge-sheet.md`.
 - Verification (engineer): script check: JSON parses; 8 agreed facts, 6 open questions, 6 evidence rules, 4 advocates (2 defence, 2 prosecution); no empty advocate fields; 0 long strings not found verbatim in source/asset-pack.md. Coding model: DeepSeek V4.1 Flash 1214 (high).
 - Commit after run: 06676c7
+
+---
+
+## 2026-12-20 22:19 · Create prompt files
+- Intent: provide the prompt files the agents will use: shared conduct rules, output formats, and the three fixed judge profiles (spec sections 6, 7 and 8; asset-pack Assets 06–08).
+- Commit before run: aeafc57
+- Prompt to OpenCode: [docs/plans/002-prompts.md](plans/002-prompts.md)
+- Plan approved: yes, with two decisions: keep the book tables as markdown tables with the same headers and cell text; and do not hard-code verdicts in `judge_format.md` — use the `{{allowed_verdicts}}` placeholder, noted in one line at the top, for `app/prompts.py` to fill from the charge sheet later.
+- Result: created `prompts/shared_rules.md`, `prompts/advocate_format.md`, `prompts/judge_format.md`, `prompts/judges/judge_a_duty.md`, `prompts/judges/judge_b_harm.md`, `prompts/judges/judge_c_power.md`, and `docs/plans/002-prompts.md`.
+- Verification (engineer): script check: 3 judge profiles with 0 lines not verbatim from assets 06-08; shared_rules, advocate_format and judge_format exist; {{allowed_verdicts}} placeholder present, no hard-coded verdicts. Format files read by hand against spec section 7; engineer edited judge_format.md (developer note made an HTML comment, verdict example marked as a slot).
+- Commit after run: e9828be
