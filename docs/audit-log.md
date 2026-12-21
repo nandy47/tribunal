@@ -58,3 +58,14 @@ Template:
 - Result: created `requirements.txt` (pinned deps), `app/__init__.py`, `app/formats.py` (charge-sheet validation, `FormatError`, advocate/judge output parsing), `tests/test_formats.py`, and `docs/plans/003-formats.md`; created `.venv` with Python 3.12 and installed the requirements.
 - Verification (engineer): ran pytest myself, 35 passed (Python 3.12). Mutation check: changed the 120-word limit to 999 and test_advocate_output_rejects_121_word_closing failed; restored, cleared __pycache__, 35 passed. .venv not tracked.
 - Commit after run: 615d0d4
+
+---
+
+## 2026-12-21 13:17 · Config, prompt assembly and model client
+- Intent: build the environment config reader, the prompt assembler and the single OpenRouter model client, with tests and no real model calls (spec sections 6, 9, 10, 11 and 12).
+- Commit before run: 6bd012b
+- Prompt to OpenCode: [docs/plans/004-llm-client.md](plans/004-llm-client.md)
+- Plan approved: yes, with four changes: (1) no model defaults in code — missing or blank `TRIBUNAL_MODEL` / `TRIBUNAL_FALLBACK_MODEL` raises `ConfigError` naming the variable; (2) fixtures keep `verdict` as an exact allowed value and prefix every other free-text field with `TEST DATA:`, with judges A and B ruling JUSTIFIED and judge C NOT JUSTIFIED; (3) add tests that an advocate sees its own profile and a judge sees its own profile and neither other judge's; (4) request OpenRouter usage accounting with `usage: {"include": true}` and record `cost_usd` as 0 when absent.
+- Result: created `app/config.py` (the only env reader; `Config`, `ConfigError`, `load_config`), `app/prompts.py` (HTML comment stripping, `{{allowed_verdicts}}` filling, advocate and judge message builders, fixed `JUDGE_IDS`, judge builder takes only advocate outputs), `app/llm.py` (`CallRecord`, `AgentResult`, `call_agent` with role model then fallback, 90 s timeout, 429 straight to fallback, API-key redaction, test-mode fixtures), `tests/fixtures/` (7 canned outputs), `tests/test_config.py`, `tests/test_prompts.py`, `tests/test_llm.py`, and `docs/plans/004-llm-client.md`.
+- Verification (engineer): ran pytest myself, 79 passed. No model IDs and no print() calls in app/; .env and .venv untracked. Mutation checks: timeouts not recognised gave 2 failures; HTML comments not stripped caught by tests; restored, 79 passed. Not tested: real OpenRouter calls.
+- Commit after run: 65dd3d0
