@@ -69,3 +69,14 @@ Template:
 - Result: created `app/config.py` (the only env reader; `Config`, `ConfigError`, `load_config`), `app/prompts.py` (HTML comment stripping, `{{allowed_verdicts}}` filling, advocate and judge message builders, fixed `JUDGE_IDS`, judge builder takes only advocate outputs), `app/llm.py` (`CallRecord`, `AgentResult`, `call_agent` with role model then fallback, 90 s timeout, 429 straight to fallback, API-key redaction, test-mode fixtures), `tests/fixtures/` (7 canned outputs), `tests/test_config.py`, `tests/test_prompts.py`, `tests/test_llm.py`, and `docs/plans/004-llm-client.md`.
 - Verification (engineer): ran pytest myself, 79 passed. No model IDs and no print() calls in app/; .env and .venv untracked. Mutation checks: timeouts not recognised gave 2 failures; HTML comments not stripped caught by tests; restored, 79 passed. Not tested: real OpenRouter calls.
 - Commit after run: 65dd3d0
+
+---
+
+## 2026-12-21 13:34 · Database layer and tests
+- Intent: build the PostgreSQL data layer with schema and tests (spec section 11), and extend the `.env` security rule to every task.
+- Commit before run: 543703d
+- Prompt to OpenCode: [docs/plans/005-database.md](plans/005-database.md)
+- Plan approved: yes, with three changes: (1) keep `raw_text` on `llm_calls` for every attempt, failed attempts included, while `agent_outputs.raw_text` holds the used attempt's raw text; (2) no global database switching — every `app/db.py` function takes the connection URL explicitly (default: config `DATABASE_URL`, used only by the app), tests pass `TEST_DATABASE_URL`, and the test module fails immediately if it equals `DATABASE_URL`; (3) connect with `prepare_threshold=None` for Neon's pooled (PgBouncer) connection.
+- Result: updated `AGENTS.md` rule 7; `app/config.py` (`test_database_url`, `load_database_urls`, optional `TEST_DATABASE_URL`); created `app/schema.sql` (`runs` with `updated_at`, `agent_outputs` with `fallback_used` and `position`, `llm_calls` with `agent_id` and per-attempt `raw_text`); created `app/db.py` (`init_db`, `create_run`, `set_run_status`, `save_agent_result`, `get_run`, `list_runs`); created `tests/test_db.py` and extended `tests/test_config.py`; created `docs/plans/005-database.md`.
+- Verification (engineer): ran pytest myself, 87 passed; tests/test_db.py ran 5 tests against the Neon test branch (not skipped). Production database checked: 0 tables. Mutation: reversed agent output order (ORDER BY position DESC) and test_full_run_round_trips_in_order_with_budget failed; restored, 87 passed.
+- Commit after run: 4cef496
