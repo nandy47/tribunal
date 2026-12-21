@@ -80,3 +80,16 @@ Template:
 - Result: updated `AGENTS.md` rule 7; `app/config.py` (`test_database_url`, `load_database_urls`, optional `TEST_DATABASE_URL`); created `app/schema.sql` (`runs` with `updated_at`, `agent_outputs` with `fallback_used` and `position`, `llm_calls` with `agent_id` and per-attempt `raw_text`); created `app/db.py` (`init_db`, `create_run`, `set_run_status`, `save_agent_result`, `get_run`, `list_runs`); created `tests/test_db.py` and extended `tests/test_config.py`; created `docs/plans/005-database.md`.
 - Verification (engineer): ran pytest myself, 87 passed; tests/test_db.py ran 5 tests against the Neon test branch (not skipped). Production database checked: 0 tables. Mutation: reversed agent output order (ORDER BY position DESC) and test_full_run_round_trips_in_order_with_budget failed; restored, 87 passed.
 - Commit after run: 4cef496
+
+---
+
+## 2026-12-21 · Engineer changes between runs (no agent run)
+- Intent: record changes made by hand, outside OpenCode runs, so the log covers every decision.
+- Commits:
+  - aacc5ac Update audit log: record setup commits and asset pack decision: Recorded the setup commits and the asset pack decision in this log.
+  - e10b5ec Switch coding model to DeepSeek V4.1 Flash 1214: Coding model changed from GLM-5.3-Flash to DeepSeek V4.1 Flash 1214, after GLM left OpenCode's free list.
+  - 60604d6 Agent drafts audit log entries; engineer records verification and hashes: AGENTS.md rule 6: the agent drafts each log entry; the engineer adds verification and commit hashes.
+  - aeafc57 Settle open scope questions: Jon Snow case only, free OpenRouter models, runs saved and listed: Spec section 14: Jon Snow case only (format still general), free OpenRouter models, runs saved and listed.
+  - 543703d Add TEST_DATABASE_URL and TEST_MODE to config template: .env.example: added TEST_DATABASE_URL (separate Neon test branch) and TEST_MODE.
+- Also: created a Neon project with a production branch and a separate test branch; tests use only the test branch.
+- Verification: each change reviewed by the engineer before commit; see the commit messages.
