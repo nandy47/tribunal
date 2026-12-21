@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.config import ConfigError, load_config  # noqa: E402
+from app.config import ConfigError, load_config, load_database_urls  # noqa: E402
 
 ENV_NAMES = (
     "TRIBUNAL_MODEL",
@@ -17,6 +17,7 @@ ENV_NAMES = (
     "TEST_MODE",
     "OPENROUTER_API_KEY",
     "DATABASE_URL",
+    "TEST_DATABASE_URL",
 )
 
 
@@ -134,6 +135,31 @@ def test_database_url_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@host/db")
     config = load_config(load_env_file=False)
     assert config.database_url == "postgresql://user:pass@host/db"
+
+
+def test_test_database_url_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_required(monkeypatch)
+    config = load_config(load_env_file=False)
+    assert config.test_database_url is None
+
+
+def test_test_database_url_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_required(monkeypatch)
+    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql://user:pass@host/testdb")
+    config = load_config(load_env_file=False)
+    assert config.test_database_url == "postgresql://user:pass@host/testdb"
+
+
+def test_load_database_urls_does_not_require_model_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@host/db")
+    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql://user:pass@host/testdb")
+
+    urls = load_database_urls(load_env_file=False)
+
+    assert urls.database_url == "postgresql://user:pass@host/db"
+    assert urls.test_database_url == "postgresql://user:pass@host/testdb"
 
 
 def test_error_message_never_contains_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:

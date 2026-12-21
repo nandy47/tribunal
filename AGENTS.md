@@ -55,7 +55,7 @@ docs/            spec.md, audit-log.md, plans/, verification/
 4. A judge's prompt never contains another judge's output.
 5. If any advocate fails, no judge is called.
 6. Test-mode output is always labelled "TEST DATA: not a real ruling."
-7. Secrets: never print, log, return to the browser or commit the API key or database URL. Never edit or create `.env`; use `.env.example` for new variables.
+7. Secrets: never print, log, return to the browser or commit the API key or database URL. Never edit or create `.env`; use `.env.example` for new variables. This security rule applies to this and every task: never open, read, print, edit or create `.env`; get settings only through `app/config.py`.
 
 ## How to work
 

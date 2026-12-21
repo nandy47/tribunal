@@ -23,6 +23,7 @@ class Config:
     advocate_model: str
     judge_model: str
     test_mode: bool
+    test_database_url: str | None = None
 
     def model_for_role(self, role: str) -> str:
         if role == "advocate":
@@ -30,6 +31,12 @@ class Config:
         if role == "judge":
             return self.judge_model
         raise ValueError(f"unknown role {role!r}; expected one of: {', '.join(_ROLE_NAMES)}")
+
+
+@dataclass(frozen=True)
+class DatabaseUrls:
+    database_url: str | None
+    test_database_url: str | None
 
 
 def _read(name: str) -> str | None:
@@ -54,6 +61,15 @@ def _read_bool(name: str) -> bool:
     return value.lower() in _TRUE_VALUES
 
 
+def load_database_urls(load_env_file: bool = True) -> DatabaseUrls:
+    if load_env_file:
+        load_dotenv()
+    return DatabaseUrls(
+        database_url=_read("DATABASE_URL"),
+        test_database_url=_read("TEST_DATABASE_URL"),
+    )
+
+
 def load_config(load_env_file: bool = True) -> Config:
     if load_env_file:
         load_dotenv()
@@ -61,6 +77,7 @@ def load_config(load_env_file: bool = True) -> Config:
     test_mode = _read_bool("TEST_MODE")
     tribunal_model = _required("TRIBUNAL_MODEL")
     fallback_model = _required("TRIBUNAL_FALLBACK_MODEL")
+    database_urls = load_database_urls(load_env_file=False)
 
     api_key = _read("OPENROUTER_API_KEY")
     if api_key is None and not test_mode:
@@ -71,7 +88,8 @@ def load_config(load_env_file: bool = True) -> Config:
 
     return Config(
         openrouter_api_key=api_key or "",
-        database_url=_read("DATABASE_URL"),
+        database_url=database_urls.database_url,
+        test_database_url=database_urls.test_database_url,
         tribunal_model=tribunal_model,
         tribunal_fallback_model=fallback_model,
         advocate_model=advocate_model,
