@@ -1,0 +1,13 @@
+{
+  "verdict": "JUSTIFIED",
+  "main_principle": "TEST DATA: judge by the likely results for everyone, counted fairly.",
+  "reasons": [
+    "TEST DATA: more mass killing was very likely and close in time.",
+    "TEST DATA: the options short of killing were unlikely to stop Daenerys."
+  ],
+  "strongest_objection": {
+    "objection": "TEST DATA: the killing itself could cause revenge and civil war.",
+    "answer": "TEST DATA: those harms were likely smaller than the massacre that was coming."
+  },
+  "doubt": "TEST DATA: if Daenerys would not have attacked again soon, the verdict would flip."
+}

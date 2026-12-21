@@ -1,0 +1,14 @@
+{
+  "position": "TEST DATA: the killing was justified because it stopped a foreseeable massacre.",
+  "points": [
+    "TEST DATA: the attack on King's Landing went on after the surrender.",
+    "TEST DATA: Daenerys said she would free other lands in the same way.",
+    "TEST DATA: no lawful process remained that could stop her."
+  ],
+  "strongest_point_against": {
+    "objection": "TEST DATA: Jon acted alone with no trial and no warning.",
+    "answer": "TEST DATA: no working authority was left to hold a trial or give a warning."
+  },
+  "doubt": "TEST DATA: if Daenerys could have been restrained without killing her.",
+  "closing": "TEST DATA: this closing argument is canned test data and is not a real ruling."
+}

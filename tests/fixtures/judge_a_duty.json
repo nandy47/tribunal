@@ -1,0 +1,13 @@
+{
+  "verdict": "JUSTIFIED",
+  "main_principle": "TEST DATA: act only on a rule that everyone could follow, and respect every person.",
+  "reasons": [
+    "TEST DATA: the rule Jon followed was a last resort to protect people from a clear and close danger.",
+    "TEST DATA: no lawful public authority was left that could stop the killing."
+  ],
+  "strongest_objection": {
+    "objection": "TEST DATA: one person may not execute another on his own authority.",
+    "answer": "TEST DATA: with public order collapsed, refusing to act would have left the danger unchecked."
+  },
+  "doubt": "TEST DATA: if a lawful authority could still have arrested Daenerys, the verdict would flip."
+}

@@ -1,0 +1,13 @@
+{
+  "verdict": "NOT JUSTIFIED",
+  "main_principle": "TEST DATA: power comes from people acting together, and violence by one hand destroys shared political life.",
+  "reasons": [
+    "TEST DATA: Jon's act shut out the voices of many people and replaced politics with private violence.",
+    "TEST DATA: Jon made himself the sole judge and executioner without answering to anyone."
+  ],
+  "strongest_objection": {
+    "objection": "TEST DATA: Daenerys had already replaced politics with terror.",
+    "answer": "TEST DATA: answering one private violence with another does not restore a shared political life."
+  },
+  "doubt": "TEST DATA: if Jon had acted openly with others to stop her, the verdict would flip."
+}

@@ -1,0 +1,14 @@
+{
+  "position": "TEST DATA: a follower may not kill his ruler out of grief, fear, or a guess about the future.",
+  "points": [
+    "TEST DATA: Daenerys posed no immediate physical threat in the throne room.",
+    "TEST DATA: Jon's sworn loyalty and close access made the killing a betrayal.",
+    "TEST DATA: a guess about future harm is not proof that killing was necessary."
+  ],
+  "strongest_point_against": {
+    "objection": "TEST DATA: Daenerys had ordered atrocities at King's Landing.",
+    "answer": "TEST DATA: punishing her for that required a process, not a secret stabbing."
+  },
+  "doubt": "TEST DATA: if an immediate order to attack another city had already been given.",
+  "closing": "TEST DATA: this closing argument is canned test data and is not a real ruling."
+}
