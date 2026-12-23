@@ -64,7 +64,7 @@ docs/            spec.md, audit-log.md, plans/, verification/
 3. **Check your work.** Run `pytest` after changes and report the result. Say what you did not test.
 4. **Ask rather than guess** when the spec is silent or unclear.
 5. **Do not commit or push.** The engineer commits.
-6. **Draft the audit log entry.** At the end of every task, add an entry at the bottom of `docs/audit-log.md` using its template. Fill in Intent, Prompt, Plan approved and Result. Leave Verification and both commit hashes as TODO: the engineer fills them in after checking the work.
+6. **Draft the audit log entry.** At the end of every task, add an entry at the bottom of `docs/audit-log.md` using its template, with the date and start time in IST (`## YYYY-MM-DD HH:MM · <title>`). Fill in Intent, Prompt, Plan approved and Result. Leave Verification and both commit hashes as TODO: the engineer fills them in after checking the work.
 
 ## Commands
 

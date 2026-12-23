@@ -93,3 +93,14 @@ Template:
   - 543703d Add TEST_DATABASE_URL and TEST_MODE to config template: .env.example: added TEST_DATABASE_URL (separate Neon test branch) and TEST_MODE.
 - Also: created a Neon project with a production branch and a separate test branch; tests use only the test branch.
 - Verification: each change reviewed by the engineer before commit; see the commit messages.
+
+---
+
+## 2026-12-23 07:45 · Run workflow and tests
+- Intent: build the run workflow (advocates then judges, sequential, immediate saves, failure handling, run never left running) and its manual-check command with database-backed tests (spec sections 6 and 10). No real model calls.
+- Commit before run: 2ab38c1
+- Prompt to OpenCode: [docs/plans/006-workflow.md](plans/006-workflow.md)
+- Plan approved: yes, with two additions: (1) `execute_run` proceeds only if the run's status is `running` and it has no agent outputs yet, otherwise raises and changes nothing, with a test for calling it twice; (2) the CLI refuses `--production` while `TEST_MODE` is true so test-mode runs never reach the production database.
+- Result: created `app/workflow.py` (`ChargeSheetError`, `WorkflowError`, `start_run`, `execute_run`, `main` CLI) and `tests/test_workflow.py` (seven tests: test-mode end to end, invalid charge sheet, advocate failure stops judges, judge failure keeps other judges, judge message isolation, mid-run exception marks failed, second `execute_run` raises and changes nothing); created `docs/plans/006-workflow.md`.
+- Verification (engineer): ran pytest myself, 94 passed. Manual CLI run in test mode: run complete, 7 agents ok, judges 2 JUSTIFIED / 1 NOT JUSTIFIED, written to the test database. Production database still 0 tables. Mutation: setting the run to complete instead of failed at workflow.py lines 174 and 190 (one at a time) failed test_advocate_failure_stops_before_judges and test_judge_failure_keeps_other_judges; restored, 94 passed.
+- Commit after run: 16238cc
