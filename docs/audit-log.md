@@ -115,3 +115,14 @@ Template:
 - Result: created `app/main.py` (`load_default_case`, `mark_interrupted_runs`, `build_run_view`, `create_app`, module-level `app`; lifespan init + restart recovery, `/health`, `/api/case/default`, `POST /api/runs`, `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/protocol`, plain 500 handler, conditional `static/` mount); created `tests/test_api.py` (nine tests); added the one-worker note to `AGENTS.md`; created `docs/plans/007-api.md`. No changes to `config.py`, `db.py` or `workflow.py`.
 - Verification (engineer): ran pytest myself, 102 passed (tests/test_api.py has 8 tests; the agent reported 9). git diff confirmed only app/main.py added under app/ and a one-line AGENTS.md note. Mutation: disabled the running-run check (if False and any) and test_second_post_while_running_returns_409 failed; restored, 102 passed. Live check via /docs against the production database: POST /api/runs returned 202 (run 1); GET /api/runs/1 showed complete, test_mode true, 7 agents done in order, verdicts JUSTIFIED, JUSTIFIED, NOT JUSTIFIED; budget 7 calls with 0 tokens as expected in test mode.
 - Commit after run: 7e1737f
+
+---
+
+## 2026-12-23 08:43 · Front end and tests
+- Intent: build the plain HTML, CSS and JavaScript front end in `static/` with hash routing, polling, failure display, test-mode banner and past runs (spec sections 12 and 13; AGENTS.md rules 1, 2, 3 and 7), with frontend tests.
+- Commit before run: 958ac4e
+- Prompt to OpenCode: [docs/plans/008-frontend.md](plans/008-frontend.md)
+- Plan approved: yes
+- Result: created `static/index.html`, `static/app.js`, `static/style.css`, `tests/test_frontend.py` and `docs/plans/008-frontend.md`; no Python files changed. Home, run and past-runs views use `textContent` only; run page fetches `/api/runs/{id}/protocol` once per page load and polls only `/api/runs/{id}` every 3 seconds while running; judges shown in three equal columns with neutral verdict labels and no merge; advocates split defence and prosecution with collapsible details; failures show agent names and reasons, rate-limit message, retry on network errors; test runs show the fixed TEST DATA strip; run details are collapsed.
+- Verification (engineer): ran pytest, 105 passed; git status showed only static/, tests/test_frontend.py and the plan as new (no Python changes). Browser review against spec section 13: test-data strip at top, then title and question, status in words, the three-rulings line, three equal judge columns with neutral verdict labels and no tally, defence left and prosecution right with expandable details, run details collapsed. Mutation: appended 'majority' to app.js and the frontend test failed; restored. Review findings for the next run: name the thinker behind each judge, add a template button for own charge sheets, show cost as free.
+- Commit after run: a8d567d
