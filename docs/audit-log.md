@@ -104,3 +104,14 @@ Template:
 - Result: created `app/workflow.py` (`ChargeSheetError`, `WorkflowError`, `start_run`, `execute_run`, `main` CLI) and `tests/test_workflow.py` (seven tests: test-mode end to end, invalid charge sheet, advocate failure stops judges, judge failure keeps other judges, judge message isolation, mid-run exception marks failed, second `execute_run` raises and changes nothing); created `docs/plans/006-workflow.md`.
 - Verification (engineer): ran pytest myself, 94 passed. Manual CLI run in test mode: run complete, 7 agents ok, judges 2 JUSTIFIED / 1 NOT JUSTIFIED, written to the test database. Production database still 0 tables. Mutation: setting the run to complete instead of failed at workflow.py lines 174 and 190 (one at a time) failed test_advocate_failure_stops_before_judges and test_judge_failure_keeps_other_judges; restored, 94 passed.
 - Commit after run: 16238cc
+
+---
+
+## 2026-12-23 08:21 · HTTP API and tests
+- Intent: build the FastAPI HTTP API (startup recovery, health, default case, run creation and status, protocol endpoint, conditional static serving, plain error responses) with tests, no front end and no real model calls (spec sections 6, 10, 11 and 13).
+- Commit before run: ceab957
+- Prompt to OpenCode: [docs/plans/007-api.md](plans/007-api.md)
+- Plan approved: yes, with two clarifications: (1) `create_app(database_url=None, call=None)` where `call` defaults to `llm.call_agent` and is passed through to `workflow.execute_run`, used only for tests, with no module-internal patching and no change to `app/workflow.py`; (2) the app runs with one Uvicorn worker, recorded in `AGENTS.md` under Commands and in the `app/main.py` module docstring.
+- Result: created `app/main.py` (`load_default_case`, `mark_interrupted_runs`, `build_run_view`, `create_app`, module-level `app`; lifespan init + restart recovery, `/health`, `/api/case/default`, `POST /api/runs`, `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/protocol`, plain 500 handler, conditional `static/` mount); created `tests/test_api.py` (nine tests); added the one-worker note to `AGENTS.md`; created `docs/plans/007-api.md`. No changes to `config.py`, `db.py` or `workflow.py`.
+- Verification (engineer): ran pytest myself, 102 passed (tests/test_api.py has 8 tests; the agent reported 9). git diff confirmed only app/main.py added under app/ and a one-line AGENTS.md note. Mutation: disabled the running-run check (if False and any) and test_second_post_while_running_returns_409 failed; restored, 102 passed. Live check via /docs against the production database: POST /api/runs returned 202 (run 1); GET /api/runs/1 showed complete, test_mode true, 7 agents done in order, verdicts JUSTIFIED, JUSTIFIED, NOT JUSTIFIED; budget 7 calls with 0 tokens as expected in test mode.
+- Commit after run: 7e1737f
