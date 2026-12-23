@@ -126,3 +126,14 @@ Template:
 - Result: created `static/index.html`, `static/app.js`, `static/style.css`, `tests/test_frontend.py` and `docs/plans/008-frontend.md`; no Python files changed. Home, run and past-runs views use `textContent` only; run page fetches `/api/runs/{id}/protocol` once per page load and polls only `/api/runs/{id}` every 3 seconds while running; judges shown in three equal columns with neutral verdict labels and no merge; advocates split defence and prosecution with collapsible details; failures show agent names and reasons, rate-limit message, retry on network errors; test runs show the fixed TEST DATA strip; run details are collapsed.
 - Verification (engineer): ran pytest, 105 passed; git status showed only static/, tests/test_frontend.py and the plan as new (no Python changes). Browser review against spec section 13: test-data strip at top, then title and question, status in words, the three-rulings line, three equal judge columns with neutral verdict labels and no tally, defence left and prosecution right with expandable details, run details collapsed. Mutation: appended 'majority' to app.js and the frontend test failed; restored. Review findings for the next run: name the thinker behind each judge, add a template button for own charge sheets, show cost as free.
 - Commit after run: a8d567d
+
+---
+
+## 2026-12-23 09:01 · Front-end polish
+- Intent: apply the engineer's run 8 review polish to the front end: show each judge's framework and the thinker it draws on, add a bundled-template button for own charge sheets, confirm the header brand returns home, and show zero cost as free models (spec section 13; AGENTS.md rules 1, 3 and 7).
+- Commit before run: ab0875a
+- Prompt to OpenCode: [docs/plans/009-frontend-polish.md](plans/009-frontend-polish.md)
+- Plan approved: yes
+- Result: modified `static/app.js` (fixed `JUDGE_FRAMEWORKS` map by `judge_id` showing e.g. "Duty and Right · drawing on Kant", "Harm and Liberty · drawing on Mill", "Power and Responsibility · drawing on Arendt"; own-sheet template button fetching `GET /api/case/default`, pretty-printing into the textarea and using the existing error/retry block; `formatCost` returns "$0.00 (free models)" at zero and four decimals otherwise), `static/style.css` (action row for the template and submit buttons), `tests/test_frontend.py` (new test that `app.js` names Kant, Mill and Arendt; existing no-tally-word test retained) and created `docs/plans/009-frontend-polish.md`. Verified `static/index.html` already links the header brand to `#/`; no change needed. No Python files changed.
+- Verification (engineer): full pytest suite passed; git status showed only static files, the frontend test and the plan changed. Browser check: each judge shows framework and thinker (drawing on Kant, Mill, Arendt); the template button fills the charge sheet box with formatted JSON; cost shows $0.00 (free models); past runs list shows three test-data runs.
+- Commit after run: f7f7829
