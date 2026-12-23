@@ -75,6 +75,8 @@ uvicorn app.main:app --reload        # run locally at http://127.0.0.1:8000
 pytest                               # run tests
 ```
 
+Run the app with one Uvicorn worker (no `--workers`). Startup marks any run still marked running as failed, so a second worker would kill a live run.
+
 Free models allow only 50 requests per day. During development, run with `TEST_MODE=true` unless the task is specifically about real model calls.
 
 ## Style
