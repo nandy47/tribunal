@@ -240,6 +240,12 @@ summary {
   gap: 0.85rem;
 }
 
+.own-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .field-label {
   font-family: var(--sans);
   font-size: 0.78rem;

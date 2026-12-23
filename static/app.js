@@ -8,6 +8,11 @@
     "These are three separate rulings. They are not combined; the judgment is yours.";
   const HOME_INTRO =
     "The Tribunal puts a hard decision before a panel of language-model agents: four advocates argue the case, two for and two against, and three judges then rule on it separately, each from a different moral framework. Their verdicts and reasons are shown side by side and are never combined, so the final judgment stays with you.";
+  const JUDGE_FRAMEWORKS = {
+    judge_a_duty: { framework: "Duty and Right", thinker: "Kant" },
+    judge_b_harm: { framework: "Harm and Liberty", thinker: "Mill" },
+    judge_c_power: { framework: "Power and Responsibility", thinker: "Arendt" },
+  };
 
   const appRoot = document.getElementById("app");
   const testStrip = document.getElementById("test-strip");
@@ -279,6 +284,9 @@
 
   function formatCost(value) {
     if (typeof value === "number" && Number.isFinite(value)) {
+      if (value === 0) {
+        return "$0.00 (free models)";
+      }
       return `$${value.toFixed(4)}`;
     }
     return "Not recorded";
@@ -488,11 +496,17 @@
     textarea.rows = 18;
     textarea.spellcheck = false;
     textarea.setAttribute("aria-describedby", "charge-sheet-problems");
+    const templateButton = button(
+      "button button-secondary",
+      "Load the Jon Snow sheet as a template"
+    );
     const submit = button("button button-primary", "Validate and run");
     submit.type = "submit";
+    const formActions = h("div", "own-form-actions");
+    append(formActions, templateButton, submit);
     const problems = h("div", "problems-slot");
     problems.id = "charge-sheet-problems";
-    append(form, label, textarea, submit, problems);
+    append(form, label, textarea, formActions, problems);
     append(ownSection, h("h2", "section-title", "Your charge sheet"), form);
     append(section, ownSection);
 
@@ -506,6 +520,7 @@
 
     let defaultBusy = false;
     let ownBusy = false;
+    let templateBusy = false;
 
     const startDefault = async () => {
       if (defaultBusy) {
@@ -602,7 +617,49 @@
       }
     };
 
+    const loadTemplate = async () => {
+      if (templateBusy) {
+        return;
+      }
+      templateBusy = true;
+      clear(notice);
+      setBusy(templateButton, true, "Loading template…");
+      try {
+        const sheet = await fetchJson("/api/case/default");
+        if (token !== navToken) {
+          return;
+        }
+        templateBusy = false;
+        setBusy(
+          templateButton,
+          false,
+          "Load the Jon Snow sheet as a template"
+        );
+        textarea.value = JSON.stringify(sheet, null, 2);
+        clear(problems);
+        textarea.focus();
+      } catch (err) {
+        if (token !== navToken) {
+          return;
+        }
+        templateBusy = false;
+        setBusy(
+          templateButton,
+          false,
+          "Load the Jon Snow sheet as a template"
+        );
+        clear(notice);
+        append(
+          notice,
+          err instanceof NetworkError
+            ? networkErrorBlock(loadTemplate)
+            : errorBlock(err, loadTemplate)
+        );
+      }
+    };
+
     runDefaultButton.addEventListener("click", startDefault);
+    templateButton.addEventListener("click", loadTemplate);
     ownToggle.addEventListener("click", () => {
       ownSection.hidden = false;
       textarea.focus();
@@ -617,10 +674,14 @@
     const column = h("article", "judge-column");
     const fullName = agent.name || agent.agent_id;
     const split = splitJudgeName(fullName);
+    const frameworkInfo = JUDGE_FRAMEWORKS[agent.agent_id];
+    const frameworkText = frameworkInfo
+      ? `${frameworkInfo.framework} · drawing on ${frameworkInfo.thinker}`
+      : split.framework;
     const header = h("header", "judge-header");
     append(header, h("h3", "agent-name", split.name));
-    if (split.framework) {
-      append(header, h("p", "framework", split.framework));
+    if (frameworkText) {
+      append(header, h("p", "framework", frameworkText));
     }
     if (agent.fallback_used) {
       append(header, h("p", "fallback-mark", "Fallback model used."));

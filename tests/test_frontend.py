@@ -59,3 +59,9 @@ def test_javascript_contains_no_tally_or_majority_logic() -> None:
     forbidden = ["majority", "tally", "2 to 1", "2-to-1", "consensus"]
     for phrase in forbidden:
         assert phrase not in source, f"app.js must not contain {phrase!r}"
+
+
+def test_javascript_names_judge_thinkers() -> None:
+    source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    for name in ("Kant", "Mill", "Arendt"):
+        assert name in source, f"app.js must name {name}"
