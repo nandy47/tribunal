@@ -137,3 +137,12 @@ Template:
 - Result: modified `static/app.js` (fixed `JUDGE_FRAMEWORKS` map by `judge_id` showing e.g. "Duty and Right · drawing on Kant", "Harm and Liberty · drawing on Mill", "Power and Responsibility · drawing on Arendt"; own-sheet template button fetching `GET /api/case/default`, pretty-printing into the textarea and using the existing error/retry block; `formatCost` returns "$0.00 (free models)" at zero and four decimals otherwise), `static/style.css` (action row for the template and submit buttons), `tests/test_frontend.py` (new test that `app.js` names Kant, Mill and Arendt; existing no-tally-word test retained) and created `docs/plans/009-frontend-polish.md`. Verified `static/index.html` already links the header brand to `#/`; no change needed. No Python files changed.
 - Verification (engineer): full pytest suite passed; git status showed only static files, the frontend test and the plan changed. Browser check: each judge shows framework and thinker (drawing on Kant, Mill, Arendt); the template button fills the charge sheet box with formatted JSON; cost shows $0.00 (free models); past runs list shows three test-data runs.
 - Commit after run: f7f7829
+
+---
+
+## 2026-12-23 13:15 · First real run (step 7, no agent run)
+- Intent: product evaluation of the full Tribunal on real free models (spec sections 6, 9, 10, 11).
+- Run: run 4 in the production database, TEST_MODE=false, case TRB-JS-001, started from the web page.
+- Result: complete in 3 min 36 s; all 7 agents on nvidia/nemotron-3-ultra-550b-a55b:free, no fallbacks, no format failures; verdicts Judge A NOT JUSTIFIED, Judge B JUSTIFIED, Judge C NOT JUSTIFIED.
+- Budget check: the app recorded 7 calls and 29,975 tokens; OpenRouter Logs show 7 calls, 19,719 input and 10,256 output tokens (29,975 total), cost 0.00. Exact match.
+- Product evaluation (engineer): judges apply their own frameworks; advocates stay in character and make their required admissions. Faults found: invented scale stated as certain ("millions", "near-certain continuation"), and an unsupported claim that Jon "had armies" (Daenerys, Grey Worm) contradicted by other agents; Grey Worm judged by later outcome. Follow-up: tighten prompts/shared_rules.md and re-run. UI nit: past-runs status column misaligns when there is no test-data badge.
