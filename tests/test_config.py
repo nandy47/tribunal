@@ -7,13 +7,33 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.config import ConfigError, load_config, load_database_urls  # noqa: E402
+from app.config import (  # noqa: E402
+    ConfigError,
+    V2_AGENT_ENV,
+    load_config,
+    load_database_urls,
+)
+
+V2_MODELS = {
+    "jon": "v2-jon-model",
+    "tyrion": "v2-tyrion-model",
+    "daenerys": "v2-daenerys-model",
+    "grey-worm": "v2-grey-worm-model",
+    "judge_a_duty": "v2-judge-a-model",
+    "judge_b_harm": "v2-judge-b-model",
+    "judge_c_power": "v2-judge-c-model",
+}
 
 ENV_NAMES = (
     "TRIBUNAL_MODEL",
     "TRIBUNAL_FALLBACK_MODEL",
-    "ADVOCATE_MODEL",
-    "JUDGE_MODEL",
+    "V2_MODEL_JON",
+    "V2_MODEL_TYRION",
+    "V2_MODEL_DAENERYS",
+    "V2_MODEL_GREY_WORM",
+    "V2_MODEL_JUDGE_A",
+    "V2_MODEL_JUDGE_B",
+    "V2_MODEL_JUDGE_C",
     "TEST_MODE",
     "OPENROUTER_API_KEY",
     "DATABASE_URL",
@@ -33,32 +53,132 @@ def set_required(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY", "secret-key")
 
 
-def test_blank_role_models_fall_back_to_tribunal_model(
+def set_v2_models(
+    monkeypatch: pytest.MonkeyPatch,
+    **overrides: str | None,
+) -> None:
+    for agent_id, env_name in V2_AGENT_ENV.items():
+        if agent_id in overrides:
+            value = overrides[agent_id]
+            if value is None:
+                monkeypatch.delenv(env_name, raising=False)
+            else:
+                monkeypatch.setenv(env_name, value)
+        else:
+            monkeypatch.setenv(env_name, V2_MODELS[agent_id])
+
+
+def test_version1_uses_tribunal_model_and_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     set_required(monkeypatch)
-    monkeypatch.setenv("ADVOCATE_MODEL", "")
-    monkeypatch.setenv("JUDGE_MODEL", "   ")
 
     config = load_config(load_env_file=False)
 
     assert config.tribunal_model == "main-model"
-    assert config.advocate_model == "main-model"
-    assert config.judge_model == "main-model"
-    assert config.model_for_role("advocate") == "main-model"
-    assert config.model_for_role("judge") == "main-model"
+    assert config.tribunal_fallback_model == "fallback-model"
+    assert config.agent_models(1) == {
+        agent_id: "main-model" for agent_id in V2_MODELS
+    }
+    assert config.fallback_model(1) == "fallback-model"
+    assert config.model_for_agent(1, "jon") == "main-model"
+    assert config.model_for_agent(1, "judge_a_duty") == "main-model"
 
 
-def test_role_models_override_tribunal_model(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_removed_override_variables_are_ignored(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     set_required(monkeypatch)
-    monkeypatch.setenv("ADVOCATE_MODEL", "advocate-model")
-    monkeypatch.setenv("JUDGE_MODEL", "judge-model")
+    monkeypatch.setenv("ADVOCATE_MODEL", "old-advocate-model")
+    monkeypatch.setenv("JUDGE_MODEL", "old-judge-model")
 
     config = load_config(load_env_file=False)
 
-    assert config.advocate_model == "advocate-model"
-    assert config.judge_model == "judge-model"
-    assert config.tribunal_model == "main-model"
+    assert not hasattr(config, "advocate_model")
+    assert not hasattr(config, "judge_model")
+    assert config.model_for_agent(1, "jon") == "main-model"
+    assert config.model_for_agent(1, "judge_a_duty") == "main-model"
+
+
+def test_version2_available_when_all_seven_set_and_distinct(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_required(monkeypatch)
+    set_v2_models(monkeypatch)
+
+    config = load_config(load_env_file=False)
+
+    assert config.version2_available is True
+    assert config.version2_reason is None
+    assert config.agent_models(2) == V2_MODELS
+    assert config.fallback_model(2) is None
+    assert config.model_for_agent(2, "jon") == "v2-jon-model"
+    assert config.model_for_agent(2, "judge_c_power") == "v2-judge-c-model"
+    assert len(set(config.agent_models(2).values())) == 7
+
+
+def test_version2_unavailable_when_one_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_required(monkeypatch)
+    set_v2_models(monkeypatch, **{"grey-worm": None})
+
+    config = load_config(load_env_file=False)
+
+    assert config.version2_available is False
+    assert config.version2_reason == "V2_MODEL_GREY_WORM is not set"
+    assert config.model_for_agent(1, "jon") == "main-model"
+
+
+def test_version2_unavailable_when_one_blank(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_required(monkeypatch)
+    set_v2_models(monkeypatch, daenerys="   ")
+
+    config = load_config(load_env_file=False)
+
+    assert config.version2_available is False
+    assert "V2_MODEL_DAENERYS" in (config.version2_reason or "")
+    assert "not set" in (config.version2_reason or "")
+
+
+def test_version2_unavailable_when_duplicate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_required(monkeypatch)
+    set_v2_models(monkeypatch, tyrion="v2-jon-model")
+
+    config = load_config(load_env_file=False)
+
+    assert config.version2_available is False
+    reason = config.version2_reason or ""
+    assert "V2_MODEL_JON" in reason
+    assert "V2_MODEL_TYRION" in reason
+    assert "same model" in reason
+    assert config.model_for_agent(1, "jon") == "main-model"
+    assert config.fallback_model(1) == "fallback-model"
+
+
+def test_version2_reason_lists_all_missing_variables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_required(monkeypatch)
+    set_v2_models(
+        monkeypatch,
+        jon=None,
+        daenerys=None,
+        **{"judge_b_harm": None},
+    )
+
+    config = load_config(load_env_file=False)
+
+    assert config.version2_available is False
+    reason = config.version2_reason or ""
+    assert "V2_MODEL_JON" in reason
+    assert "V2_MODEL_DAENERYS" in reason
+    assert "V2_MODEL_JUDGE_B" in reason
+    assert "are not set" in reason
 
 
 def test_test_mode_defaults_to_false(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -172,9 +292,19 @@ def test_error_message_never_contains_the_api_key(monkeypatch: pytest.MonkeyPatc
     assert secret not in str(exc.value)
 
 
-def test_unknown_role_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unknown_agent_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     set_required(monkeypatch)
     config = load_config(load_env_file=False)
 
     with pytest.raises(ValueError):
-        config.model_for_role("clerk")
+        config.model_for_agent(1, "clerk")
+
+
+def test_unknown_version_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_required(monkeypatch)
+    config = load_config(load_env_file=False)
+
+    with pytest.raises(ValueError):
+        config.agent_models(3)
+    with pytest.raises(ValueError):
+        config.fallback_model(0)

@@ -18,6 +18,7 @@ from starlette.background import BackgroundTasks
 from starlette.requests import Request
 
 from app import db, formats, llm, prompts, workflow
+from app.config import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_PATH = ROOT / "cases" / "trb-js-001.json"
@@ -158,12 +159,40 @@ def build_run_view(run: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": run["id"],
         "case_id": run["case_id"],
+        "version": run.get("version", 1),
         "status": run["status"],
         "test_mode": run["test_mode"],
         "error_summary": run["error_summary"],
         "budget": run["budget"],
         "agents": agents,
     }
+
+
+def build_versions_view() -> dict[str, Any]:
+    config = load_config()
+    return {
+        "1": {
+            "available": True,
+            "reason": None,
+            "models": config.agent_models(1),
+            "fallback_model": config.fallback_model(1),
+        },
+        "2": {
+            "available": config.version2_available,
+            "reason": config.version2_reason,
+            "models": config.agent_models(2),
+            "fallback_model": config.fallback_model(2),
+        },
+    }
+
+
+def _payload_version(payload: dict[str, Any]) -> int | None:
+    version = payload.get("version")
+    if isinstance(version, bool) or not isinstance(version, int):
+        return None
+    if version not in (1, 2):
+        return None
+    return version
 
 
 def _load_run(run_id: int, database_url: str | None) -> dict[str, Any]:
@@ -205,11 +234,22 @@ def create_app(
     def default_case() -> dict[str, Any]:
         return load_default_case()
 
+    @app.get("/api/versions")
+    def versions() -> dict[str, Any]:
+        return build_versions_view()
+
     @app.post("/api/runs", status_code=202)
     def create_run(
         background_tasks: BackgroundTasks,
         payload: dict[str, Any] = Body(...),
     ) -> JSONResponse:
+        version = _payload_version(payload)
+        if version is None:
+            return JSONResponse(
+                status_code=422,
+                content={"detail": "version is required and must be 1 or 2"},
+            )
+
         if payload.get("use_default") is True:
             charge_sheet = load_default_case()
         else:
@@ -229,11 +269,20 @@ def create_app(
             )
 
         try:
-            run_id = workflow.start_run(charge_sheet, database_url=database_url)
+            run_id = workflow.start_run(
+                charge_sheet,
+                version=version,
+                database_url=database_url,
+            )
         except workflow.ChargeSheetError as exc:
             return JSONResponse(
                 status_code=422,
                 content={"problems": [str(exc)]},
+            )
+        except workflow.VersionUnavailableError as exc:
+            return JSONResponse(
+                status_code=409,
+                content={"detail": str(exc)},
             )
 
         background_tasks.add_task(

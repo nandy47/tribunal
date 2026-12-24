@@ -73,3 +73,9 @@ def test_past_runs_rows_reserve_test_marker_column() -> None:
     assert "test-marker-empty" in script
     assert "test-marker-empty" in style
     assert "5.75rem 7rem" in style
+
+
+def test_existing_run_requests_send_version_one() -> None:
+    script = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    assert "use_default: true, version: 1" in script
+    assert "charge_sheet: parsed, version: 1" in script

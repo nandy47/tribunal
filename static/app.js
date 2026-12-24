@@ -533,7 +533,7 @@
         const result = await fetchJson("/api/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ use_default: true }),
+          body: JSON.stringify({ use_default: true, version: 1 }),
         });
         if (token !== navToken) {
           return;
@@ -586,7 +586,7 @@
         const result = await fetchJson("/api/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ charge_sheet: parsed }),
+          body: JSON.stringify({ charge_sheet: parsed, version: 1 }),
         });
         if (token !== navToken) {
           return;

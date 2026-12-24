@@ -4,12 +4,24 @@ import argparse
 import json
 from functools import partial
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Protocol, Sequence
 
 from app import db, formats, llm, prompts
 from app.config import ConfigError, load_config, load_database_urls
 
-AgentCall = Callable[[str, str, list[dict[str, str]], llm.ParseFunction], llm.AgentResult]
+
+class AgentCall(Protocol):
+    def __call__(
+        self,
+        role: str,
+        agent_id: str,
+        messages: list[dict[str, str]],
+        parse: llm.ParseFunction,
+        *,
+        model: str,
+        fallback_model: str | None = None,
+    ) -> llm.AgentResult: ...
+
 
 _SIDE_ORDER = {"defence": 0, "prosecution": 1}
 
@@ -22,16 +34,30 @@ class WorkflowError(Exception):
     pass
 
 
-def start_run(charge_sheet: Any, *, database_url: str) -> int:
+class VersionUnavailableError(WorkflowError):
+    pass
+
+
+def _validate_version(version: int) -> None:
+    if isinstance(version, bool) or version not in (1, 2):
+        raise WorkflowError("version must be 1 or 2")
+
+
+def start_run(charge_sheet: Any, *, version: int, database_url: str) -> int:
+    _validate_version(version)
     problems = formats.validate_charge_sheet(charge_sheet)
     if problems:
         raise ChargeSheetError(
             "charge sheet is not valid: " + "; ".join(problems)
         )
     config = load_config()
+    if version == 2 and not config.version2_available:
+        reason = config.version2_reason or "version 2 is unavailable"
+        raise VersionUnavailableError(reason)
     return db.create_run(
         charge_sheet,
         test_mode=config.test_mode,
+        version=version,
         database_url=database_url,
     )
 
@@ -69,6 +95,8 @@ def _run_advocates(
     charge_sheet: dict[str, Any],
     profiles: list[dict[str, Any]],
     *,
+    models: dict[str, str | None],
+    fallback_model: str | None,
     database_url: str,
     call: AgentCall,
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
@@ -77,12 +105,19 @@ def _run_advocates(
 
     for position, profile in enumerate(profiles, start=1):
         advocate_id = profile["id"]
+        model = models.get(advocate_id)
+        if not model:
+            raise WorkflowError(
+                f"no model is configured for advocate {advocate_id!r}"
+            )
         messages = prompts.build_advocate_messages(charge_sheet, advocate_id)
         result = call(
             "advocate",
             advocate_id,
             messages,
             formats.parse_advocate_output,
+            model=model,
+            fallback_model=fallback_model,
         )
         db.save_agent_result(
             run_id,
@@ -113,6 +148,8 @@ def _run_judges(
     charge_sheet: dict[str, Any],
     advocate_outputs: dict[str, dict[str, Any]],
     *,
+    models: dict[str, str | None],
+    fallback_model: str | None,
     database_url: str,
     call: AgentCall,
 ) -> list[str]:
@@ -123,12 +160,24 @@ def _run_judges(
     )
 
     for position, judge_id in enumerate(prompts.JUDGE_IDS, start=5):
+        model = models.get(judge_id)
+        if not model:
+            raise WorkflowError(
+                f"no model is configured for judge {judge_id!r}"
+            )
         messages = prompts.build_judge_messages(
             charge_sheet,
             judge_id,
             advocate_outputs,
         )
-        result = call("judge", judge_id, messages, parse_judge)
+        result = call(
+            "judge",
+            judge_id,
+            messages,
+            parse_judge,
+            model=model,
+            fallback_model=fallback_model,
+        )
         db.save_agent_result(
             run_id,
             "judge",
@@ -159,12 +208,24 @@ def execute_run(
 
     charge_sheet = run["charge_sheet"]
     profiles = _ordered_advocates(charge_sheet)
+    version = run.get("version", 1)
 
     try:
+        _validate_version(version)
+        config = load_config()
+        if version == 2 and not config.version2_available:
+            raise WorkflowError(
+                f"version 2 is unavailable: {config.version2_reason}"
+            )
+        models = config.agent_models(version)
+        fallback_model = config.fallback_model(version)
+
         advocate_outputs, advocate_failures = _run_advocates(
             run_id,
             charge_sheet,
             profiles,
+            models=models,
+            fallback_model=fallback_model,
             database_url=database_url,
             call=call,
         )
@@ -181,6 +242,8 @@ def execute_run(
             run_id,
             charge_sheet,
             advocate_outputs,
+            models=models,
+            fallback_model=fallback_model,
             database_url=database_url,
             call=call,
         )
@@ -232,6 +295,7 @@ def _resolve_cli_database_url(production: bool) -> str:
 
 def _print_run(run: dict[str, Any]) -> None:
     print(f"run id: {run['id']}")
+    print(f"version: {run.get('version', 1)}")
     print(f"status: {run['status']}")
     if run.get("error_summary"):
         print(f"error: {run['error_summary']}")
@@ -255,6 +319,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="use DATABASE_URL instead of TEST_DATABASE_URL",
     )
+    parser.add_argument(
+        "--version",
+        type=int,
+        choices=(1, 2),
+        default=1,
+        help="run version: 1 (one model for all seven) or 2 (seven different models)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -270,9 +341,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     try:
-        run_id = start_run(charge_sheet, database_url=database_url)
+        run_id = start_run(
+            charge_sheet,
+            version=args.version,
+            database_url=database_url,
+        )
     except ChargeSheetError as exc:
         print(f"invalid charge sheet: {exc}")
+        return 1
+    except VersionUnavailableError as exc:
+        print(f"version {args.version} is unavailable: {exc}")
         return 1
     except Exception as exc:
         print(f"could not start run: {type(exc).__name__}")

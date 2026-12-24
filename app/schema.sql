@@ -4,10 +4,15 @@ CREATE TABLE IF NOT EXISTS runs (
     charge_sheet JSONB NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('running', 'complete', 'failed')),
     test_mode BOOLEAN NOT NULL DEFAULT FALSE,
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version IN (1, 2)),
     error_summary TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE runs
+    ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1
+    CHECK (version IN (1, 2));
 
 CREATE TABLE IF NOT EXISTS agent_outputs (
     id BIGSERIAL PRIMARY KEY,

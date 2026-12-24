@@ -58,8 +58,11 @@ def init_db(database_url: str | None = None) -> None:
 def create_run(
     charge_sheet: dict[str, Any],
     test_mode: bool,
+    version: int = 1,
     database_url: str | None = None,
 ) -> int:
+    if isinstance(version, bool) or version not in (1, 2):
+        raise ValueError("version must be 1 or 2")
     if not isinstance(charge_sheet, dict):
         raise ValueError("charge_sheet must be a JSON object")
     case_id = charge_sheet.get("case_id")
@@ -70,11 +73,11 @@ def create_run(
     with _connect(url) as conn:
         row = conn.execute(
             """
-            INSERT INTO runs (case_id, charge_sheet, status, test_mode)
-            VALUES (%s, %s, 'running', %s)
+            INSERT INTO runs (case_id, charge_sheet, status, test_mode, version)
+            VALUES (%s, %s, 'running', %s, %s)
             RETURNING id
             """,
-            (case_id, Jsonb(charge_sheet), test_mode),
+            (case_id, Jsonb(charge_sheet), test_mode, version),
         ).fetchone()
     if row is None:
         raise DatabaseError("could not create run")
@@ -223,8 +226,8 @@ def get_run(run_id: int, database_url: str | None = None) -> dict[str, Any]:
     with _connect(url) as conn:
         run = conn.execute(
             """
-            SELECT id, case_id, charge_sheet, status, test_mode, error_summary,
-                   created_at, updated_at
+            SELECT id, case_id, charge_sheet, status, test_mode, version,
+                   error_summary, created_at, updated_at
             FROM runs
             WHERE id = %s
             """,
@@ -287,7 +290,7 @@ def list_runs(database_url: str | None = None) -> list[dict[str, Any]]:
     with _connect(url) as conn:
         rows = conn.execute(
             """
-            SELECT id, case_id, status, test_mode, created_at
+            SELECT id, case_id, status, test_mode, version, created_at
             FROM runs
             ORDER BY created_at DESC, id DESC
             """

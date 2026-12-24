@@ -50,8 +50,7 @@ def make_config(**overrides: Any) -> Config:
         "database_url": None,
         "tribunal_model": PRIMARY_MODEL,
         "tribunal_fallback_model": FALLBACK_MODEL,
-        "advocate_model": PRIMARY_MODEL,
-        "judge_model": PRIMARY_MODEL,
+        "v2_models": {},
         "test_mode": False,
     }
     values.update(overrides)
@@ -99,6 +98,8 @@ def test_success_on_first_model() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -139,6 +140,8 @@ def test_cost_is_zero_when_not_given() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -163,6 +166,8 @@ def test_invalid_format_then_fallback_succeeds() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -196,6 +201,8 @@ def test_rate_limit_goes_straight_to_fallback() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -219,6 +226,8 @@ def test_both_attempts_fail() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -249,6 +258,8 @@ def test_timeout_is_recorded_as_timeout() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -271,6 +282,8 @@ def test_timeout_on_both_attempts_fails_with_reason() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )
@@ -292,6 +305,8 @@ def test_test_mode_makes_no_network_call() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(openrouter_api_key="", test_mode=True),
             client=client,
         )
@@ -311,6 +326,8 @@ def test_test_mode_advocate_fixtures_are_valid(agent_id: str) -> None:
         agent_id,
         MESSAGES,
         parse_advocate_output,
+        model=PRIMARY_MODEL,
+        fallback_model=FALLBACK_MODEL,
         config=make_config(openrouter_api_key="", test_mode=True),
     )
 
@@ -342,6 +359,8 @@ def test_test_mode_judge_fixtures_are_valid(agent_id: str, verdict: str) -> None
         agent_id,
         MESSAGES,
         parse,
+        model=PRIMARY_MODEL,
+        fallback_model=FALLBACK_MODEL,
         config=make_config(openrouter_api_key="", test_mode=True),
     )
 
@@ -371,6 +390,8 @@ def test_api_key_never_appears_in_records_or_errors() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(openrouter_api_key=secret),
             client=client,
         )
@@ -395,6 +416,8 @@ def test_api_key_never_appears_in_invalid_format_records() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(openrouter_api_key=secret),
             client=client,
         )
@@ -404,7 +427,7 @@ def test_api_key_never_appears_in_invalid_format_records() -> None:
     assert secret not in combined
 
 
-def test_judge_role_uses_judge_model() -> None:
+def test_caller_supplied_model_is_used_for_judge() -> None:
     models: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -417,13 +440,74 @@ def test_judge_role_uses_judge_model() -> None:
             "judge_a_duty",
             MESSAGES,
             partial(parse_judge_output, allowed_verdicts=ALLOWED_VERDICTS),
-            config=make_config(advocate_model="advocate-model", judge_model="judge-model"),
+            model="judge-model",
+            fallback_model=None,
+            config=make_config(),
             client=client,
         )
 
     assert result.status == "ok"
     assert result.model_used == "judge-model"
     assert models == ["judge-model"]
+
+
+def test_no_fallback_fails_after_one_attempt_on_rate_limit() -> None:
+    models: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        models.append(request_body(request)["model"])
+        return httpx.Response(429, json={"error": {"message": "rate limited"}})
+
+    with make_client(handler) as client:
+        result = call_agent(
+            "advocate",
+            "jon",
+            MESSAGES,
+            parse_advocate_output,
+            model="only-model",
+            fallback_model=None,
+            config=make_config(),
+            client=client,
+        )
+
+    assert result.status == "failed"
+    assert result.output is None
+    assert result.model_used is None
+    assert result.fallback_used is False
+    assert len(result.calls) == 1
+    assert models == ["only-model"]
+    assert result.calls[0].model == "only-model"
+    assert result.calls[0].outcome == "rate_limited"
+    assert "only-model" in (result.failure_reason or "")
+    assert "rate limit reached" in (result.failure_reason or "")
+
+
+def test_no_fallback_fails_after_one_attempt_on_invalid_format() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return chat_response("this is not JSON")
+
+    with make_client(handler) as client:
+        result = call_agent(
+            "advocate",
+            "jon",
+            MESSAGES,
+            parse_advocate_output,
+            model="only-model",
+            fallback_model=None,
+            config=make_config(),
+            client=client,
+        )
+
+    assert result.status == "failed"
+    assert result.output is None
+    assert result.fallback_used is False
+    assert len(requests) == 1
+    assert len(result.calls) == 1
+    assert result.calls[0].outcome == "invalid_format"
+    assert "required format" in (result.failure_reason or "")
 
 
 def test_unknown_role_raises() -> None:
@@ -433,6 +517,8 @@ def test_unknown_role_raises() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
         )
 
@@ -447,6 +533,8 @@ def test_failed_result_has_expected_shape() -> None:
             "jon",
             MESSAGES,
             parse_advocate_output,
+            model=PRIMARY_MODEL,
+            fallback_model=FALLBACK_MODEL,
             config=make_config(),
             client=client,
         )

@@ -4,6 +4,7 @@ from typing import Any
 
 import psycopg
 import pytest
+from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -207,6 +208,7 @@ def test_full_run_round_trips_in_order_with_budget() -> None:
     assert run["charge_sheet"] == CHARGE_SHEET
     assert run["status"] == "complete"
     assert run["test_mode"] is True
+    assert run["version"] == 1
     assert run["error_summary"] is None
     assert run["created_at"] is not None
     assert run["updated_at"] is not None
@@ -384,4 +386,60 @@ def test_list_runs_newest_first_and_shows_test_mode() -> None:
     assert [row["case_id"] for row in runs] == ["CASE-SECOND", "CASE-FIRST"]
     assert [row["status"] for row in runs] == ["complete", "failed"]
     assert [row["test_mode"] for row in runs] == [True, False]
+    assert [row["version"] for row in runs] == [1, 1]
     assert all(row["created_at"] is not None for row in runs)
+
+
+def test_version_two_run_round_trips() -> None:
+    run_id = db.create_run(
+        CHARGE_SHEET,
+        test_mode=False,
+        version=2,
+        database_url=TEST_DATABASE_URL,
+    )
+
+    run = db.get_run(run_id, database_url=TEST_DATABASE_URL)
+    assert run["version"] == 2
+
+    runs = db.list_runs(database_url=TEST_DATABASE_URL)
+    assert [row["version"] for row in runs] == [2]
+
+
+def test_invalid_version_is_rejected() -> None:
+    with pytest.raises(ValueError, match="version"):
+        db.create_run(
+            CHARGE_SHEET,
+            test_mode=False,
+            version=3,
+            database_url=TEST_DATABASE_URL,
+        )
+
+    assert db.list_runs(database_url=TEST_DATABASE_URL) == []
+
+
+def test_existing_rows_without_version_become_version_one() -> None:
+    legacy_sheet = {"case_id": "CASE-LEGACY"}
+    with psycopg.connect(TEST_DATABASE_URL, prepare_threshold=None) as conn:
+        conn.execute("ALTER TABLE runs DROP COLUMN IF EXISTS version")
+        row = conn.execute(
+            """
+            INSERT INTO runs (case_id, charge_sheet, status, test_mode)
+            VALUES (%s, %s, 'complete', FALSE)
+            RETURNING id
+            """,
+            ("CASE-LEGACY", Jsonb(legacy_sheet)),
+        ).fetchone()
+    assert row is not None
+    legacy_id = int(row[0])
+
+    db.init_db(TEST_DATABASE_URL)
+    db.init_db(TEST_DATABASE_URL)
+
+    run = db.get_run(legacy_id, database_url=TEST_DATABASE_URL)
+    assert run["version"] == 1
+    assert run["case_id"] == "CASE-LEGACY"
+    assert run["charge_sheet"] == legacy_sheet
+    assert run["status"] == "complete"
+
+    runs = db.list_runs(database_url=TEST_DATABASE_URL)
+    assert [legacy["version"] for legacy in runs] == [1]

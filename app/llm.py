@@ -347,10 +347,16 @@ def call_agent(
     messages: list[dict[str, str]],
     parse: ParseFunction,
     *,
+    model: str,
+    fallback_model: str | None = None,
     config: Config | None = None,
     client: httpx.Client | None = None,
 ) -> AgentResult:
     cfg = config or load_config()
+
+    if not isinstance(model, str) or not model.strip():
+        raise ValueError("model must be a non-empty string")
+    primary_model = model.strip()
 
     if cfg.test_mode:
         return _test_mode_result(role, agent_id, parse)
@@ -358,12 +364,15 @@ def call_agent(
     if role not in ("advocate", "judge"):
         raise ValueError(f"unknown role {role!r}; expected 'advocate' or 'judge'")
 
-    primary_model = cfg.model_for_role(role)
-    fallback_model = cfg.tribunal_fallback_model
+    fallback = (
+        fallback_model.strip()
+        if isinstance(fallback_model, str) and fallback_model.strip()
+        else None
+    )
 
     models = [primary_model]
-    if fallback_model and fallback_model != primary_model:
-        models.append(fallback_model)
+    if fallback is not None and fallback != primary_model:
+        models.append(fallback)
 
     records: list[CallRecord] = []
     owns_client = client is None
@@ -372,12 +381,12 @@ def call_agent(
     )
 
     try:
-        for index, model in enumerate(models, start=1):
+        for index, model_name in enumerate(models, start=1):
             record, output = _attempt(
                 http,
                 agent_id=agent_id,
                 attempt=index,
-                model=model,
+                model=model_name,
                 messages=messages,
                 parse=parse,
                 api_key=cfg.openrouter_api_key,
@@ -389,7 +398,7 @@ def call_agent(
                     agent_id=agent_id,
                     status="ok",
                     output=output,
-                    model_used=model,
+                    model_used=model_name,
                     fallback_used=index > 1,
                     failure_reason=None,
                     calls=records,
@@ -399,6 +408,10 @@ def call_agent(
         if owns_client:
             http.close()
 
+    failure_reason = _failure_reason(records[-1])
+    if len(models) == 1:
+        failure_reason = f"model {primary_model} failed: {failure_reason}"
+
     return AgentResult(
         role=role,
         agent_id=agent_id,
@@ -406,7 +419,7 @@ def call_agent(
         output=None,
         model_used=None,
         fallback_used=len(records) > 1,
-        failure_reason=_failure_reason(records[-1]),
+        failure_reason=failure_reason,
         calls=records,
         test_mode=False,
     )
