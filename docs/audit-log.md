@@ -146,3 +146,12 @@ Template:
 - Result: complete in 3 min 36 s; all 7 agents on nvidia/nemotron-3-ultra-550b-a55b:free, no fallbacks, no format failures; verdicts Judge A NOT JUSTIFIED, Judge B JUSTIFIED, Judge C NOT JUSTIFIED.
 - Budget check: the app recorded 7 calls and 29,975 tokens; OpenRouter Logs show 7 calls, 19,719 input and 10,256 output tokens (29,975 total), cost 0.00. Exact match.
 - Product evaluation (engineer): judges apply their own frameworks; advocates stay in character and make their required admissions. Faults found: invented scale stated as certain ("millions", "near-certain continuation"), and an unsupported claim that Jon "had armies" (Daenerys, Grey Worm) contradicted by other agents; Grey Worm judged by later outcome. Follow-up: tighten prompts/shared_rules.md and re-run. UI nit: past-runs status column misaligns when there is no test-data badge.
+
+---
+
+## 2026-12-24 23:40 · Switched to the instructor's OpenRouter key (no agent run)
+- Intent: remove the usage limits that blocked OpenCode, and give the app a key with a fixed budget.
+- Change: the instructor sent each student a personal OpenRouter key ($5 total, non-renewing). It replaces my own key in .env (app) and is connected in OpenCode via /connect. The key is stored only in .env and OpenCode's own settings, never in the repository.
+- Coding model unchanged: DeepSeek V4.1 Flash 1214 (high), now through OpenRouter instead of OpenCode's free provider.
+- App models unchanged for now (Nemotron 3 Ultra free, Gemma 4 31B free fallback).
+- Verification: git status shows no .env; AGENTS.md and the spec decision log updated.

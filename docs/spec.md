@@ -229,3 +229,4 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 | 20.12 | Advocate profiles live in the charge sheet; judges are fixed | Cases change; the judging frameworks are the stable part. |
 | 20.12 | Calls run sequentially | Free-tier limit of 20 requests per minute; simpler call log. |
 | 20.12 | Coding agent: OpenCode with DeepSeek V4.1 Flash 1214 (high) | Free OpenCode model, so coding does not use the app's OpenRouter quota. GLM-5.3-Flash was the first choice but left the free list. |
+| 24.12 | OpenRouter key: instructor-provided personal key ($5 total, non-renewing) for the app and for OpenCode | OpenCode's free provider kept hitting its limit; the key is never committed. Coding model unchanged. |
