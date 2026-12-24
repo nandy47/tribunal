@@ -230,3 +230,24 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 | 20.12 | Calls run sequentially | Free-tier limit of 20 requests per minute; simpler call log. |
 | 20.12 | Coding agent: OpenCode with DeepSeek V4.1 Flash 1214 (high) | Free OpenCode model, so coding does not use the app's OpenRouter quota. GLM-5.3-Flash was the first choice but left the free list. |
 | 24.12 | OpenRouter key: instructor-provided personal key ($5 total, non-renewing) for the app and for OpenCode | OpenCode's free provider kept hitting its limit; the key is never committed. Coding model unchanged. |
+| 24.12 | Two versions: one model for all 7 (v1), seven different models (v2) | Instructor requirement (updated asset pack). |
+| 24.12 | No fallback in version 2 | A fallback would put two participants on the same model and defeat the purpose. |
+
+## 18. Two versions (added 24.12, instructor requirement)
+
+The updated asset pack requires the Tribunal in two versions, in the same repository and the same deployed app. Everything else is identical in both: the charge sheet, the profiles, the prompts, the sequence, the output formats and their validation.
+
+**Version 1: one model for all seven.** The same LLM plays the 4 advocates and the 3 judges: TRIBUNAL_MODEL, with TRIBUNAL_FALLBACK_MODEL as the fallback (section 10 unchanged).
+
+**Version 2: seven different models.** Each participant is played by a different LLM, set in seven variables keyed by agent: V2_MODEL_JON, V2_MODEL_TYRION, V2_MODEL_DAENERYS, V2_MODEL_GREY_WORM, V2_MODEL_JUDGE_A, V2_MODEL_JUDGE_B, V2_MODEL_JUDGE_C.
+- All seven must be set and all seven must be different. If not, version 2 is shown as unavailable with the reason, and version 1 keeps working.
+- No fallback in version 2. If a participant's model fails, that agent is shown as failed, naming its model and the reason; the run follows the usual failure rules (an advocate failure stops the judges).
+- The seven models should come from different providers where possible, so the participants differ in training, not only in name.
+
+**What changes**
+- Every run records its version (1 or 2). Starting a run requires choosing one.
+- ADVOCATE_MODEL and JUDGE_MODEL are removed; the two versions replace them.
+- Interface: the home page offers both choices ("One model for all seven" / "Seven different models"); the run page states the version under the title and shows each agent's model next to its name; past runs show the version.
+- Test mode works for both versions with the existing fixtures.
+
+**Definition of done, added item 7:** both versions run from the same deployed app; a version 2 run's protocol shows seven distinct models, one per participant.
