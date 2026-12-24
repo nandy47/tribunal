@@ -175,3 +175,27 @@ def test_unknown_advocate_raises() -> None:
     case = load_case()
     with pytest.raises(PromptError):
         build_advocate_messages(case, "nobody")
+
+
+NEW_SHARED_RULES = (
+    "Do not state numbers of deaths, people or places unless the agreed facts give them. "
+    "Describe scale in words such as many or very many.",
+    "Do not claim that anyone had armies, allies, time or options unless the agreed facts "
+    "or the TV series show it. If you are inferring, say that it is an inference.",
+)
+
+
+def test_new_shared_rules_reach_every_agent() -> None:
+    case = load_case()
+    outputs = all_advocate_outputs()
+    messages = [
+        build_advocate_messages(case, advocate["id"])
+        for advocate in case["advocates"]
+    ]
+    messages.extend(
+        build_judge_messages(case, judge_id, outputs) for judge_id in JUDGE_IDS
+    )
+    for agent_messages in messages:
+        text = message_text(agent_messages)
+        for rule in NEW_SHARED_RULES:
+            assert rule in text

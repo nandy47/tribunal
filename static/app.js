@@ -1141,9 +1141,12 @@
         statusWord(row.status)
       )
     );
-    if (row.test_mode) {
-      append(link, h("span", "test-marker", "TEST DATA"));
-    }
+    append(
+      link,
+      row.test_mode
+        ? h("span", "test-marker", "TEST DATA")
+        : h("span", "test-marker-empty")
+    );
     append(item, link);
     return item;
   }

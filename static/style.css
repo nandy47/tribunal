@@ -755,7 +755,7 @@ summary {
 
 .run-link {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 5.75rem 7rem;
   gap: 1rem;
   align-items: baseline;
   padding: 0.95rem 0.15rem;
@@ -794,6 +794,11 @@ summary {
   border: 1px solid var(--text);
   padding: 0.14rem 0.4rem;
   white-space: nowrap;
+  justify-self: start;
+}
+
+.test-marker-empty {
+  display: block;
 }
 
 /* Not found */
@@ -827,13 +832,23 @@ summary {
   }
 
   .run-link {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.25rem 1rem;
   }
 
   .run-date,
   .run-case {
     grid-column: 1 / -1;
+  }
+
+  .run-status-word {
+    grid-column: 1;
+  }
+
+  .test-marker,
+  .test-marker-empty {
+    grid-column: 2;
+    justify-self: end;
   }
 }
 

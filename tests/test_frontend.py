@@ -65,3 +65,11 @@ def test_javascript_names_judge_thinkers() -> None:
     source = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
     for name in ("Kant", "Mill", "Arendt"):
         assert name in source, f"app.js must name {name}"
+
+
+def test_past_runs_rows_reserve_test_marker_column() -> None:
+    script = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    style = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    assert "test-marker-empty" in script
+    assert "test-marker-empty" in style
+    assert "5.75rem 7rem" in style
