@@ -155,3 +155,14 @@ Template:
 - Coding model unchanged: DeepSeek V4.1 Flash 1214 (high), now through OpenRouter instead of OpenCode's free provider.
 - App models unchanged for now (Nemotron 3 Ultra free, Gemma 4 31B free fallback).
 - Verification: git status shows no .env; AGENTS.md and the spec decision log updated.
+
+---
+
+## 2026-12-24 23:46 · Evaluation fixes: shared rules and past-runs alignment
+- Intent: fix the two faults from the engineer's evaluation of the first real run (entry 2026-12-23 13:15): invented scale and unsupported claims in agent prompts (spec sections 8 and 10), and the past-runs status column misaligning when a run has no test-data badge (spec section 13).
+- Commit before run: efd55e5
+- Prompt to OpenCode: [docs/plans/010-evaluation-fixes.md](plans/010-evaluation-fixes.md)
+- Plan approved: yes
+- Result: updated `prompts/shared_rules.md` with the two new rules (no numbers of deaths/people/places unless in the agreed facts, describe scale in words; no claims of armies/allies/time/options unless the agreed facts or TV show show it, state inferences as inferences), nothing else changed; modified `static/app.js` to always append a fourth marker column (`test-marker` with "TEST DATA" when test mode, else empty `test-marker-empty`); modified `static/style.css` to use four fixed column tracks for `.run-link`, hide the empty marker slot's visuals, and lay status and marker in fixed slots on narrow screens; extended `tests/test_frontend.py` (marker slot always rendered and fixed track sizing) and `tests/test_prompts.py` (both new rules reach all 4 advocates and all 3 judges); created `docs/plans/010-evaluation-fixes.md`. No Python files changed. Coding model: DeepSeek V4.1 Flash 1214 (reasoning: high) via OpenRouter.
+- Verification (engineer): ran pytest, 108 passed; git status showed only the prompt, static files, two test files and the plan changed. The two rules sit directly after the prediction rule, verbatim. Mutation: deleted one rule and the prompt test failed; restored. Browser check: past-runs columns line up with and without the test-data marker. Cost of this run on the instructor key: about 0.009 USD.
+- Commit after run: 1f2b926
