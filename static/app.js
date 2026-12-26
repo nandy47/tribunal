@@ -13,15 +13,23 @@
     judge_b_harm: { framework: "Harm and Liberty", thinker: "Mill" },
     judge_c_power: { framework: "Power and Responsibility", thinker: "Arendt" },
   };
+  const VERSION_CHOICES = [
+    { version: 1, label: "One model for all seven" },
+    { version: 2, label: "Seven different models" },
+  ];
+  const VERSION_2_SUBLINE =
+    "Each advocate and judge is played by a different model.";
 
   const appRoot = document.getElementById("app");
   const testStrip = document.getElementById("test-strip");
 
   const protocolCache = new Map();
+  let versionsPromise = null;
   let navToken = 0;
   let pollTimer = null;
   let openPanels = new Set();
   let activeProtocol = null;
+  let activeVersions = null;
 
   class NetworkError extends Error {}
 
@@ -48,6 +56,17 @@
     const node = h("button", className, label);
     node.type = "button";
     return node;
+  }
+
+  function versionRadio(version, labelText, checked) {
+    const wrapper = h("label", "version-radio");
+    const input = h("input");
+    input.type = "radio";
+    input.name = "run-version";
+    input.value = String(version);
+    input.checked = checked;
+    append(wrapper, input, h("span", null, labelText));
+    return { wrapper, input };
   }
 
   function append(parent, ...children) {
@@ -323,6 +342,88 @@
     return "Not recorded";
   }
 
+  function versionWord(version) {
+    return version === 2 ? "Version 2" : "Version 1";
+  }
+
+  function versionLine(version) {
+    return version === 2
+      ? "Version 2 · seven different models"
+      : "Version 1 · one model for all seven";
+  }
+
+  function choiceLabel(version) {
+    const choice = VERSION_CHOICES.find((item) => item.version === version);
+    return choice ? choice.label : VERSION_CHOICES[0].label;
+  }
+
+  function versionInfo(versions, version) {
+    if (!isObject(versions)) {
+      return null;
+    }
+    const info = versions[String(version)];
+    return isObject(info) ? info : null;
+  }
+
+  function configuredModel(versions, version, agentId) {
+    const info = versionInfo(versions, version);
+    const models = info && isObject(info.models) ? info.models : {};
+    const model = models[agentId];
+    return typeof model === "string" && model.trim() ? model : null;
+  }
+
+  function singleModel(versions, version) {
+    const info = versionInfo(versions, version);
+    const models = info && isObject(info.models) ? info.models : {};
+    for (const model of Object.values(models)) {
+      if (typeof model === "string" && model.trim()) {
+        return model;
+      }
+    }
+    return null;
+  }
+
+  function participantModelText(agent, version, versions, inProgress) {
+    if (typeof agent.model_used === "string" && agent.model_used.trim()) {
+      return `played by ${agent.model_used}`;
+    }
+    if (
+      inProgress &&
+      (agent.status === "waiting" || agent.status === "running")
+    ) {
+      const model = configuredModel(versions, version, agent.agent_id);
+      if (model) {
+        return `will be played by ${model}`;
+      }
+    }
+    return null;
+  }
+
+  function failureDetail(agent, version) {
+    const reason =
+      agent.failure_reason || "The failure reason was not recorded.";
+    if (version === 2) {
+      if (typeof agent.model_used === "string" && agent.model_used.trim()) {
+        return `Model ${agent.model_used}: ${reason}`;
+      }
+      return reason;
+    }
+    return reason;
+  }
+
+  function getVersions() {
+    if (!versionsPromise) {
+      const promise = fetchJson("/api/versions");
+      versionsPromise = promise;
+      promise.catch(() => {
+        if (versionsPromise === promise) {
+          versionsPromise = null;
+        }
+      });
+    }
+    return versionsPromise;
+  }
+
   function updateStripHeight() {
     if (!testStrip.hidden) {
       document.documentElement.style.setProperty(
@@ -390,6 +491,7 @@
     setTestMode(false);
     openPanels = new Set();
     activeProtocol = null;
+    activeVersions = null;
     const route = parseRoute();
     window.scrollTo(0, 0);
     if (route.name === "home") {
@@ -471,16 +573,15 @@
       h("p", "home-intro", HOME_INTRO)
     );
 
+    const choicesSlot = h("div", "version-choices");
+    append(section, choicesSlot);
+
     const actions = h("div", "home-actions");
-    const runDefaultButton = button(
-      "button button-primary",
-      "Run the Jon Snow case"
-    );
     const ownToggle = button(
       "button button-secondary",
       "Submit your own charge sheet"
     );
-    append(actions, runDefaultButton, ownToggle);
+    append(actions, ownToggle);
     append(section, actions);
 
     const notice = h("div", "home-notice");
@@ -496,6 +597,16 @@
     textarea.rows = 18;
     textarea.spellcheck = false;
     textarea.setAttribute("aria-describedby", "charge-sheet-problems");
+
+    const versionFieldset = h("fieldset", "version-radio-field");
+    append(versionFieldset, h("legend", "field-label", "Version"));
+    const radio1 = versionRadio(1, versionLine(1), true);
+    const radio2 = versionRadio(2, versionLine(2), false);
+    radio2.input.disabled = true;
+    append(versionFieldset, radio1.wrapper, radio2.wrapper);
+    const ownVersionReason = h("p", "version-reason");
+    ownVersionReason.hidden = true;
+
     const templateButton = button(
       "button button-secondary",
       "Load the Jon Snow sheet as a template"
@@ -506,7 +617,7 @@
     append(formActions, templateButton, submit);
     const problems = h("div", "problems-slot");
     problems.id = "charge-sheet-problems";
-    append(form, label, textarea, formActions, problems);
+    append(form, label, textarea, versionFieldset, ownVersionReason, formActions, problems);
     append(ownSection, h("h2", "section-title", "Your charge sheet"), form);
     append(section, ownSection);
 
@@ -522,18 +633,19 @@
     let ownBusy = false;
     let templateBusy = false;
 
-    const startDefault = async () => {
+    const startDefault = async (version, buttonNode) => {
       if (defaultBusy) {
         return;
       }
       defaultBusy = true;
       clear(notice);
-      setBusy(runDefaultButton, true, "Starting…");
+      const label = choiceLabel(version);
+      setBusy(buttonNode, true, "Starting…");
       try {
         const result = await fetchJson("/api/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ use_default: true, version: 1 }),
+          body: JSON.stringify({ use_default: true, version }),
         });
         if (token !== navToken) {
           return;
@@ -544,10 +656,13 @@
           return;
         }
         defaultBusy = false;
-        setBusy(runDefaultButton, false, "Run the Jon Snow case");
+        setBusy(buttonNode, false, label);
         if (err instanceof NetworkError) {
           clear(notice);
-          append(notice, networkErrorBlock(startDefault));
+          append(
+            notice,
+            networkErrorBlock(() => startDefault(version, buttonNode))
+          );
         } else if (err instanceof ApiError && err.status === 409) {
           handleConflict(notice, token);
         } else if (err instanceof ApiError && err.status === 422) {
@@ -559,9 +674,17 @@
           append(notice, problemsBlock(list));
         } else {
           clear(notice);
-          append(notice, errorBlock(err, startDefault));
+          append(
+            notice,
+            errorBlock(err, () => startDefault(version, buttonNode))
+          );
         }
       }
+    };
+
+    const selectedVersion = () => {
+      const checked = form.querySelector('input[name="run-version"]:checked');
+      return checked && checked.value === "2" ? 2 : 1;
     };
 
     const submitOwn = async () => {
@@ -580,13 +703,14 @@
         );
         return;
       }
+      const version = selectedVersion();
       ownBusy = true;
       setBusy(submit, true, "Starting…");
       try {
         const result = await fetchJson("/api/runs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ charge_sheet: parsed, version: 1 }),
+          body: JSON.stringify({ charge_sheet: parsed, version }),
         });
         if (token !== navToken) {
           return;
@@ -658,7 +782,88 @@
       }
     };
 
-    runDefaultButton.addEventListener("click", startDefault);
+    const renderVersionChoices = (versions) => {
+      clear(choicesSlot);
+      for (const choice of VERSION_CHOICES) {
+        const info = versionInfo(versions, choice.version);
+        const available = info
+          ? info.available !== false
+          : choice.version === 1;
+        const card = h("div", "version-choice");
+        const choiceButton = button(
+          "button button-primary version-button",
+          choice.label
+        );
+        let subline;
+        if (choice.version === 2) {
+          subline = VERSION_2_SUBLINE;
+        } else {
+          const model = singleModel(versions, 1);
+          subline = model
+            ? `All seven played by ${model}`
+            : "One model plays all seven.";
+        }
+        append(card, choiceButton, h("p", "version-subline", subline));
+        if (available) {
+          choiceButton.addEventListener("click", () =>
+            startDefault(choice.version, choiceButton)
+          );
+        } else {
+          choiceButton.disabled = true;
+          append(
+            card,
+            h(
+              "p",
+              "version-reason",
+              (info && info.reason) || "This version is not available."
+            )
+          );
+        }
+        append(choicesSlot, card);
+      }
+    };
+
+    const applyOwnAvailability = (versions) => {
+      const info = versionInfo(versions, 2);
+      if (info && info.available === false) {
+        radio2.input.disabled = true;
+        radio2.input.checked = false;
+        radio1.input.checked = true;
+        ownVersionReason.textContent =
+          info.reason || "Version 2 is not available.";
+        ownVersionReason.hidden = false;
+      } else if (info) {
+        radio2.input.disabled = false;
+        ownVersionReason.hidden = true;
+      }
+    };
+
+    const loadVersions = async () => {
+      clear(choicesSlot);
+      append(choicesSlot, h("p", "loading", "Loading choices…"));
+      try {
+        const versions = await getVersions();
+        if (token !== navToken) {
+          return;
+        }
+        renderVersionChoices(versions);
+        applyOwnAvailability(versions);
+      } catch (err) {
+        if (token !== navToken) {
+          return;
+        }
+        clear(choicesSlot);
+        clear(notice);
+        append(
+          choicesSlot,
+          err instanceof NetworkError
+            ? networkErrorBlock(loadVersions)
+            : errorBlock(err, loadVersions)
+        );
+      }
+    };
+
+    loadVersions();
     templateButton.addEventListener("click", loadTemplate);
     ownToggle.addEventListener("click", () => {
       ownSection.hidden = false;
@@ -670,7 +875,14 @@
     });
   }
 
-  function buildJudgeColumn(agent, runStatus, anyAdvocateFailed) {
+  function buildJudgeColumn(
+    agent,
+    runStatus,
+    anyAdvocateFailed,
+    version,
+    versions,
+    inProgress
+  ) {
     const column = h("article", "judge-column");
     const fullName = agent.name || agent.agent_id;
     const split = splitJudgeName(fullName);
@@ -680,6 +892,15 @@
       : split.framework;
     const header = h("header", "judge-header");
     append(header, h("h3", "agent-name", split.name));
+    const modelLabel = participantModelText(
+      agent,
+      version,
+      versions,
+      inProgress
+    );
+    if (modelLabel) {
+      append(header, h("p", "model-label", modelLabel));
+    }
     if (frameworkText) {
       append(header, h("p", "framework", frameworkText));
     }
@@ -725,7 +946,7 @@
         column,
         failureBlock(
           `${fullName} failed`,
-          agent.failure_reason || "The failure reason was not recorded.",
+          failureDetail(agent, version),
           Boolean(agent.rate_limited)
         )
       );
@@ -749,7 +970,14 @@
     return column;
   }
 
-  function buildAdvocateCard(agent, profile, runStatus) {
+  function buildAdvocateCard(
+    agent,
+    profile,
+    runStatus,
+    version,
+    versions,
+    inProgress
+  ) {
     const article = h("article", "advocate-card");
     const displayName =
       profile && typeof profile.name === "string" && profile.name.trim()
@@ -759,6 +987,15 @@
 
     const header = h("header", "advocate-header");
     append(header, h("h4", "agent-name", displayName));
+    const modelLabel = participantModelText(
+      agent,
+      version,
+      versions,
+      inProgress
+    );
+    if (modelLabel) {
+      append(header, h("p", "model-label", modelLabel));
+    }
     if (label) {
       append(header, h("p", "advocate-label", label));
     }
@@ -819,7 +1056,7 @@
         article,
         failureBlock(
           `${displayName} failed`,
-          agent.failure_reason || "The failure reason was not recorded.",
+          failureDetail(agent, version),
           Boolean(agent.rate_limited)
         )
       );
@@ -842,13 +1079,29 @@
     return article;
   }
 
-  function buildSideColumn(side, heading, agents, profiles, runStatus) {
+  function buildSideColumn(
+    side,
+    heading,
+    agents,
+    profiles,
+    runStatus,
+    version,
+    versions,
+    inProgress
+  ) {
     const column = h("section", `advocate-side side-${side}`);
     append(column, h("h3", "side-heading", heading));
     for (const agent of agents) {
       append(
         column,
-        buildAdvocateCard(agent, profiles.get(agent.agent_id), runStatus)
+        buildAdvocateCard(
+          agent,
+          profiles.get(agent.agent_id),
+          runStatus,
+          version,
+          versions,
+          inProgress
+        )
       );
     }
     return column;
@@ -912,10 +1165,12 @@
     return details;
   }
 
-  function renderRun(protocol, view, token) {
+  function renderRun(protocol, view, token, versions) {
     setTestMode(Boolean(view.test_mode || protocol.test_mode));
     clear(appRoot);
 
+    const version = view.version === 2 ? 2 : 1;
+    const inProgress = view.status === "running";
     const charge = isObject(protocol.charge_sheet) ? protocol.charge_sheet : {};
     const title =
       typeof charge.title === "string" && charge.title.trim()
@@ -935,6 +1190,7 @@
     if (question) {
       append(header, h("p", "question", question));
     }
+    append(header, h("p", "run-version", versionLine(version)));
 
     const statusRow = h("div", "run-status-row");
     const statusLine = h("p", "run-status");
@@ -967,9 +1223,23 @@
       const list = h("ul", "agent-list");
       for (const agent of agents) {
         const item = h("li", "agent-item");
+        const who = h("span", "agent-item-who");
+        append(
+          who,
+          h("span", "agent-item-name", agent.name || agent.agent_id)
+        );
+        const modelLabel = participantModelText(
+          agent,
+          version,
+          versions,
+          inProgress
+        );
+        if (modelLabel) {
+          append(who, h("span", "agent-item-model", modelLabel));
+        }
         append(
           item,
-          h("span", "agent-item-name", agent.name || agent.agent_id),
+          who,
           h(
             "span",
             `agent-item-status state-${agent.status}`,
@@ -990,7 +1260,14 @@
     for (const agent of agents.filter((item) => item.role === "judge")) {
       append(
         judgesGrid,
-        buildJudgeColumn(agent, view.status, anyAdvocateFailed)
+        buildJudgeColumn(
+          agent,
+          view.status,
+          anyAdvocateFailed,
+          version,
+          versions,
+          inProgress
+        )
       );
     }
     append(judgesSection, judgesGrid);
@@ -1019,13 +1296,25 @@
     const advocatesGrid = h("div", "advocates-grid");
     append(
       advocatesGrid,
-      buildSideColumn("defence", "Defence", defence, profiles, view.status),
+      buildSideColumn(
+        "defence",
+        "Defence",
+        defence,
+        profiles,
+        view.status,
+        version,
+        versions,
+        inProgress
+      ),
       buildSideColumn(
         "prosecution",
         "Prosecution",
         prosecution,
         profiles,
-        view.status
+        view.status,
+        version,
+        versions,
+        inProgress
       )
     );
     append(advocatesSection, advocatesGrid);
@@ -1054,7 +1343,7 @@
         if (!activeProtocol) {
           return;
         }
-        renderRun(activeProtocol, view, token);
+        renderRun(activeProtocol, view, token, activeVersions);
         if (view.status === "running") {
           schedulePoll(runId, token);
         }
@@ -1082,15 +1371,17 @@
     clear(appRoot);
     append(appRoot, h("p", "loading", "Loading the run…"));
     try {
-      const [protocol, view] = await Promise.all([
+      const [protocol, view, versions] = await Promise.all([
         getProtocol(runId),
         fetchJson(`/api/runs/${runId}`),
+        getVersions().catch(() => null),
       ]);
       if (token !== navToken) {
         return;
       }
       activeProtocol = protocol;
-      renderRun(protocol, view, token);
+      activeVersions = versions;
+      renderRun(protocol, view, token, versions);
       if (view.status === "running") {
         schedulePoll(runId, token);
       }
@@ -1135,6 +1426,7 @@
         "run-case",
         typeof row.case_id === "string" ? row.case_id : "Case not recorded"
       ),
+      h("span", "run-version", versionWord(row.version)),
       h(
         "span",
         `run-status-word status-${row.status}`,

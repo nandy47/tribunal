@@ -75,7 +75,10 @@ def test_past_runs_rows_reserve_test_marker_column() -> None:
     assert "5.75rem 7rem" in style
 
 
-def test_existing_run_requests_send_version_one() -> None:
+def test_javascript_loads_versions_and_sends_chosen_version() -> None:
     script = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
-    assert "use_default: true, version: 1" in script
-    assert "charge_sheet: parsed, version: 1" in script
+    assert "/api/versions" in script
+    assert "version: 1" in script
+    assert "version: 2" in script
+    assert "use_default: true, version" in script
+    assert "charge_sheet: parsed, version" in script
