@@ -186,3 +186,12 @@ Template:
 - Environment set in Render: OPENROUTER_API_KEY (instructor key), DATABASE_URL (Neon production), TRIBUNAL_MODEL, TRIBUNAL_FALLBACK_MODEL, TEST_MODE=false. No TEST_DATABASE_URL. Version 2 models not yet set.
 - First build failed: Render used a newer default Python, for which psycopg-binary 3.2.3 has no wheel. Fixed by committing .python-version (3.12); the next build succeeded.
 - Verification: deploy log shows "Your service is live" and passing /health checks; live home page, past runs (4 runs, run 4 with real rulings) and /api/versions checked in the browser.
+
+---
+
+## 2026-12-26 23:35 · Chose the seven version 2 models (no agent run)
+- Intent: configure version 2 (spec section 18).
+- Models: Jon deepseek/deepseek-v4.1-flash-1214; Tyrion mistralai/mistral-5-flash; Daenerys z-ai/glm-5.3-flash; Grey Worm google/gemma-4-31b-it; Judge A anthropic/claude-haiku-5.5; Judge B nvidia/nemotron-3-ultra-550b-a55b; Judge C openai/gpt-6-luna. IDs copied from each model's OpenRouter page.
+- Reasoning: seven different providers; paid, pinned versions rather than free ones, because version 2 has no fallback and free endpoints are rate-limited; advocates on comparable low-cost models so neither side is favoured; judges on a comparable mid tier so a split reflects the framework more than the model. Estimated 1-3 US cents per run against the $5 key.
+- Set in .env locally and in Render's environment; never committed.
+- Verification: /api/versions shows version 2 available with all seven models, locally and on the live site.

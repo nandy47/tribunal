@@ -251,3 +251,4 @@ The updated asset pack requires the Tribunal in two versions, in the same reposi
 - Test mode works for both versions with the existing fixtures.
 
 **Definition of done, added item 7:** both versions run from the same deployed app; a version 2 run's protocol shows seven distinct models, one per participant.
+| 26.12 | Version 2 models: DeepSeek V4.1 Flash 1214 (Jon), Mistral 5 Flash (Tyrion), GLM 5.3 Flash (Daenerys), Gemma 4 31B (Grey Worm), Claude Haiku 5.5 (Judge A), Nemotron 3 Ultra (Judge B), GPT-6 Luna (Judge C) | Seven providers; paid, pinned versions so a rate limit cannot fail a run with no fallback; advocates all fast low-cost models so neither side is favoured; judges a comparable mid tier. Estimated 1-3 US cents per run. |
