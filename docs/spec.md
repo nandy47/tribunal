@@ -141,15 +141,15 @@ Rules: `verdict` is exactly one of the charge sheet's `allowed_verdicts`; at lea
 |---|---|---|
 | `OPENROUTER_API_KEY` | (secret) | OpenRouter key. |
 | `DATABASE_URL` | (secret) | Postgres connection string. |
-| `TRIBUNAL_MODEL` | `nvidia/nemotron-3-ultra-550b-a55b:free` | Main model for every agent. |
-| `TRIBUNAL_FALLBACK_MODEL` | `google/gemma-4-31b-it:free` | Used when the main model fails for an agent. |
+| `TRIBUNAL_MODEL` | `nvidia/nemotron-3-ultra-550b-a55b` | Main model for every agent. |
+| `TRIBUNAL_FALLBACK_MODEL` | `google/gemma-4-31b-it` | Used when the main model fails for an agent. |
 | `ADVOCATE_MODEL` | blank | Optional override for advocates; blank means `TRIBUNAL_MODEL`. |
 | `JUDGE_MODEL` | blank | Optional override for judges; blank means `TRIBUNAL_MODEL`. |
 | `TEST_MODE` | `false` | If `true`, no model is called; canned outputs are used (section 12). |
 
 **One model for all roles by default**, so that judges differ by principle and not by model. Per-role overrides exist to measure, not to assume.
 
-**Free-tier limits (OpenRouter):** 20 requests per minute and 50 per day across all free models; failed attempts count. A full run uses 7 requests, at most 14 with fallbacks.
+**Free-tier limits (OpenRouter):** 20 requests per minute and 50 per day across all free models; failed attempts count. A full run uses 7 requests, at most 14 with fallbacks. These limits applied while version 1 used free models (until 27.12).
 
 ## 10. Failure behaviour
 
@@ -201,7 +201,7 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 ## 14. Scope decisions (previously open questions)
 
 1. **Case scope:** only TRB-JS-001 is expected. The format still accepts any charge sheet, as the definition of done requires a submitted charge sheet; TRB-JS-001 is bundled as the default.
-2. **Models:** free OpenRouter models, within the free tier's limits.
+2. **Models:** OpenRouter models. Version 1 started on free models and moved to the paid endpoints of the same models on 27.12 (see the decision log).
 3. **Run history:** every run is saved with its protocol and budget, and past runs are listed.
 
 ## 15. Definition of done
@@ -252,3 +252,4 @@ The updated asset pack requires the Tribunal in two versions, in the same reposi
 
 **Definition of done, added item 7:** both versions run from the same deployed app; a version 2 run's protocol shows seven distinct models, one per participant.
 | 26.12 | Version 2 models: DeepSeek V4.1 Flash 1214 (Jon), Mistral 5 Flash (Tyrion), GLM 5.3 Flash (Daenerys), Gemma 4 31B (Grey Worm), Claude Haiku 5.5 (Judge A), Nemotron 3 Ultra (Judge B), GPT-6 Luna (Judge C) | Seven providers; paid, pinned versions so a rate limit cannot fail a run with no fallback; advocates all fast low-cost models so neither side is favoured; judges a comparable mid tier. Estimated 1-3 US cents per run. |
+| 27.12 | Version 1 moved off free models: paid Nemotron 3 Ultra main, paid Gemma 4 31B fallback (the same models without :free) | The free endpoints rate-limited both models and runs 6 and 8 failed at the first advocate. Keeping the same models keeps the comparison with run 4. About 2 US cents per run. |
