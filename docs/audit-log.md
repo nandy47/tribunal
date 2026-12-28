@@ -223,3 +223,16 @@ Template:
 - Verification (engineer): pytest 130 passed after the .env.example change; read both runs in full against the agreed facts and the shared rules; traced the two quoted phrases with grep. Key usage after these runs: 0.137 USD of 5.
 - Commit before: 87f234d
 - Commit after: the commit that adds this entry.
+
+## 2026-12-28 10:10 · Definition of done check and final README (engineer)
+- Intent: check the definition of done on the live app, and finish the README for submission.
+- Prompt: none. Engineer step, no coding agent.
+- Result:
+  - Definition of done items 1 to 7 all met; the evidence for each item is in docs/verification/definition-of-done.md.
+  - New evidence: a broken charge sheet submitted on the live site was rejected before any model call, with each missing field listed (dod-1-invalid-charge-sheet.png); the live result page of run 7 shows the three judges in three columns, each with its own verdict (dod-4-judges-side-by-side.png); the repository opens in a private browser window without signing in.
+  - README rewritten for submission: live URL, the two versions and their models, how a run works, what the comparison showed, how to run it locally, the repository guide and how it was built.
+  - Spec: the 26.12 and 27.12 decision log rows had been added at the end of the file, outside the table; moved into the decision log table in section 17.
+  - Addition to the run 9 evaluation: Grey Worm also proposed arresting Daenerys "with the Unsullied present", although the Unsullied were her own army.
+- Verification (engineer): checked each definition of done item on the live app; checked that the decision log rows now sit in the table; key usage 0.137 USD of 5.
+- Commit before: 40d494e
+- Commit after: the commit that adds this entry.

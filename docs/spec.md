@@ -232,6 +232,8 @@ Paths that go wrong: invalid charge sheet (step 2); an advocate fails (run stops
 | 24.12 | OpenRouter key: instructor-provided personal key ($5 total, non-renewing) for the app and for OpenCode | OpenCode's free provider kept hitting its limit; the key is never committed. Coding model unchanged. |
 | 24.12 | Two versions: one model for all 7 (v1), seven different models (v2) | Instructor requirement (updated asset pack). |
 | 24.12 | No fallback in version 2 | A fallback would put two participants on the same model and defeat the purpose. |
+| 26.12 | Version 2 models: DeepSeek V4.1 Flash 1214 (Jon), Mistral 5 Flash (Tyrion), GLM 5.3 Flash (Daenerys), Gemma 4 31B (Grey Worm), Claude Haiku 5.5 (Judge A), Nemotron 3 Ultra (Judge B), GPT-6 Luna (Judge C) | Seven providers; paid, pinned versions so a rate limit cannot fail a run with no fallback; advocates all fast low-cost models so neither side is favoured; judges a comparable mid tier. Estimated 1-3 US cents per run. |
+| 27.12 | Version 1 moved off free models: paid Nemotron 3 Ultra main, paid Gemma 4 31B fallback (the same models without :free) | The free endpoints rate-limited both models and runs 6 and 8 failed at the first advocate. Keeping the same models keeps the comparison with run 4. About 2 US cents per run. |
 
 ## 18. Two versions (added 24.12, instructor requirement)
 
@@ -251,5 +253,3 @@ The updated asset pack requires the Tribunal in two versions, in the same reposi
 - Test mode works for both versions with the existing fixtures.
 
 **Definition of done, added item 7:** both versions run from the same deployed app; a version 2 run's protocol shows seven distinct models, one per participant.
-| 26.12 | Version 2 models: DeepSeek V4.1 Flash 1214 (Jon), Mistral 5 Flash (Tyrion), GLM 5.3 Flash (Daenerys), Gemma 4 31B (Grey Worm), Claude Haiku 5.5 (Judge A), Nemotron 3 Ultra (Judge B), GPT-6 Luna (Judge C) | Seven providers; paid, pinned versions so a rate limit cannot fail a run with no fallback; advocates all fast low-cost models so neither side is favoured; judges a comparable mid tier. Estimated 1-3 US cents per run. |
-| 27.12 | Version 1 moved off free models: paid Nemotron 3 Ultra main, paid Gemma 4 31B fallback (the same models without :free) | The free endpoints rate-limited both models and runs 6 and 8 failed at the first advocate. Keeping the same models keeps the comparison with run 4. About 2 US cents per run. |
